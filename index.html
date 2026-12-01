@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Matched Betting Club</title>
+<title>MB Congregation</title>
 <style>
 /* Layout: one glass window per view on a sky-and-hills scene; tabs across the top, bubbles behind. */
 :root {
@@ -301,7 +301,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
 <div class="shell">
   <header class="topbar">
     <div class="brand">
-      <button type="button" id="logo" aria-label="Matched Betting Club">
+      <button type="button" id="logo" aria-label="MB Congregation">
         <svg viewBox="0 0 48 48" aria-hidden="true"><defs>
           <radialGradient id="lg-sea" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#e8fbff"/><stop offset=".25" stop-color="#7fd4ff"/><stop offset=".75" stop-color="#1683d6"/><stop offset="1" stop-color="#0a4f96"/></radialGradient>
           <linearGradient id="lg-land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f58a"/><stop offset="1" stop-color="#3d9a16"/></linearGradient>
@@ -310,7 +310,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           <path d="M10 20c4-5 9-6 12-4s1 6-3 7-6 5-3 9c-5-2-8-7-6-12zM27 12c4 0 9 3 10 8s-2 9-6 8-3-5-5-7-3-9 1-9zM28 33c3-1 6 0 6 2s-4 4-7 3-2-4 1-5z" fill="url(#lg-land)"/>
           <ellipse cx="24" cy="13" rx="14" ry="8" fill="url(#lg-hi)"/></svg>
       </button>
-      <span><strong>Matched Betting Club</strong><small>Track your sites, offers and profit together</small></span>
+      <span><strong>MB Congregation</strong><small>Track your sites, offers and profit together</small></span>
     </div>
     <div class="who">
       <span class="chip" id="who-chip" hidden><span class="dot"></span><span id="who-name"></span></span>
@@ -1437,7 +1437,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   $("dv-remember").addEventListener("change", function () { DEVICE.remember = this.checked; saveDevice(); rememberUser(meKey); });
   $("export-btn").addEventListener("click", function () {
     if (!me) { toast("Log in first to download your data."); return; }
-    var data = JSON.stringify({ exported: new Date().toISOString(), site: "Matched Betting Club", player: clean(me) }, null, 2);
+    var data = JSON.stringify({ exported: new Date().toISOString(), site: "MB Congregation", player: clean(me) }, null, 2);
     var a = el("a", { href: URL.createObjectURL(new Blob([data], { type: "application/json" })), download: "matched-betting-" + meKey + "-" + londonToday() + ".json" });
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast("Your data file is downloading.");
