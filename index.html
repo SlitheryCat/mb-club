@@ -1006,7 +1006,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   function startOffer(site, title, stake, minOdds, freeTotal, notes) {
     if (!me) { toast("Log in on the Home tab first."); return; }
     var run = { id: Math.random().toString(36).slice(2, 10), site: site, title: String(title || "Sign-up offer").slice(0, 80), profit: 0, stage: "signup",
-      date: londonToday(), stake: stake || 1000, minOdds: minOdds || "", freeTotal: freeTotal || 0, notes: String(notes || "").slice(0, 160), freeBets: [], doneDate: "" };
+      date: londonToday(), stake: stake || 1000, minOdds: minOdds || "1.5", freeTotal: freeTotal || 0, notes: String(notes || "").slice(0, 160), freeBets: [], doneDate: "" };
     me.offers.push(run); players[meKey] = me;
     render(); save(); location.hash = "#offers";
     setTimeout(function () { var c = $("run-" + run.id); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
@@ -1670,8 +1670,10 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       var site = siteKeyFor(o);
       if (usedBy(o) || startedAt(site) || (site && skip[site])) return;
       var stake = o.stake && /^\d+(\.\d+)?$/.test(o.stake) ? o.stake : "10";
-      var ntop = site && !NOT_IN_FEED[site] ? topAt(data, site, "qualifying", stake, o.min_odds, MORE_OPTIONS) : [];
-      out.push({ kind: "new", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds, offer: o,
+      // Minimum odds not confirmed: assume 1.5 (1/2), the most common UK requirement, rather than suggest very short prices.
+      var mo = ODDS_RE.test(String(o.min_odds || "")) ? String(o.min_odds) : "1.5";
+      var ntop = site && !NOT_IN_FEED[site] ? topAt(data, site, "qualifying", stake, mo, MORE_OPTIONS) : [];
+      out.push({ kind: "new", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds ? o.min_odds : "1.5 (assumed: check terms)", offer: o,
         best: ntop[0] || null, top: ntop, noFeed: !site || !!NOT_IN_FEED[site], key: "new:" + (site || o.bookmaker) + ":" + o.title });
     });
     var order = { free: 0, qual: 1, signup: 2, "new": 3 };
