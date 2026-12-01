@@ -330,6 +330,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
             <thead><tr><th>Kick-off</th><th>Match</th><th>Back</th><th>Bookmaker</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay £10 with</th><th class="num">Rating</th></tr></thead>
             <tbody id="picks-body"></tbody></table></div>
           <div class="tier-key" id="picks-key" hidden></div>
+          <p class="small muted" id="picks-skipped" hidden></p>
           <p class="small muted" id="picks-empty">No picks yet. They appear when the scanner runs.</p>
           <p class="small muted">Prices move fast: always check both on the sites just before you bet, and use the Calculator with the live lay price.</p>
         </div>
@@ -773,6 +774,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       $("t-gubbed").textContent = t.gubbed + " gubbed";
     }
     renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug(); renderNew(); renderPrefs();
+    if (LAST_PICKS) renderPicks(LAST_PICKS);
   }
   function setMoney(id, p) { var n = $(id); n.textContent = money(p); n.className = "big " + (p < 0 ? "neg" : p > 0 ? "pos" : ""); }
 
@@ -1355,10 +1357,24 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
   }
   var FLAG_TEXT = { "STALE-BACK": "bookie price may be old", "STALE-LAY": "lay price may be old", "THIN": "little money to lay", "ARB": "back beats lay (arb)" };
+  var LAST_PICKS = null;
+  function skippedSites() {  // the logged-in person's Gubbed/Closed sites
+    var out = {}; if (!me) return out;
+    Object.keys(me.sites).forEach(function (k) { if (me.sites[k].status === "gubbed" || me.sites[k].status === "closed") out[k] = 1; });
+    return out;
+  }
   function renderPicks(data) {
+    LAST_PICKS = data;
+    var skip = skippedSites(), bestOf = {}, hidden = 0;
     var picks = (data && Array.isArray(data.picks) ? data.picks : []).filter(function (p) {
       return p && typeof p.event === "string" && new Date(p.kickoff).getTime() > Date.now();
-    });
+    }).filter(function (p) { if (skip[p.bookmaker]) { hidden++; return false; } return true; })
+      .sort(function (a, b) { return Number(b.rating) - Number(a.rating); })
+      .filter(function (p) {  // best usable bookmaker for each selection
+        var k = p.event + "|" + p.selection; if (bestOf[k]) return false; bestOf[k] = 1; return true;
+      }).slice(0, 12);
+    $("picks-skipped").hidden = !hidden;
+    $("picks-skipped").textContent = hidden ? "Leaving out sites you've marked Gubbed or Closed under My sites." : "";
     var when = data && (data.generated_at || data.published_at);
     $("picks-age").textContent = when ? "updated " + ago(when) : "";
     var stale = $("picks-stale"), mins = when ? (Date.now() - new Date(when).getTime()) / 60000 : Infinity;
