@@ -150,6 +150,27 @@ tr.me td { font-weight: 600; }
   border: 1px solid #fff; box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(10,80,140,.12); }
 .card .facts { font-size: .86rem; color: var(--ink-soft); }
 
+/* journal + mug reminders */
+.titlebar.amber { background: linear-gradient(180deg, rgba(255,255,255,.97) 0%, rgba(255,244,214,.95) 48%, rgba(255,214,140,.95) 52%, rgba(255,238,200,.97) 100%); border-bottom-color: rgba(230,160,60,.6); }
+.amber .orb { background: radial-gradient(circle at 35% 28%, #fff 0 14%, #ffe2a0 30%, #f0a22a 75%, #b86a06 100%); }
+.mug-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
+.mug { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid #fff; box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgba(10,80,140,.12);
+  background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(234,247,255,.9)); }
+.mug.due { border-color: #f3c473; background: linear-gradient(180deg, #fffdf6, #fff1d6); }
+.mug.ok { border-color: #a6e47a; background: linear-gradient(180deg, #fbfff6, #eaf9da); }
+.mug .txt { flex: 1; min-width: 0; font-size: .88rem; }
+.mug .txt strong { display: block; color: #0b4b78; font-size: .98rem; }
+.mug .ic { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.35);
+  box-shadow: inset 0 -3px 4px rgba(0,0,0,.18), 0 1px 3px rgba(0,40,80,.3); background: radial-gradient(circle at 35% 28%, #fff 0 12%, #ffe2a0 30%, #f0a22a 75%, #b86a06 100%); }
+.mug.ok .ic { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #d4ffa0 30%, #5cbc22 75%, #2d7c0e 100%); }
+.mug.soon .ic { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #9fe0ff 30%, #1e8fe0 75%, #0b5fa8 100%); }
+details.tips { margin-top: 6px; } details.tips summary { cursor: pointer; font-weight: 600; color: var(--aqua-deep); }
+details.tips li { margin: 3px 0; max-width: 72ch; font-size: .9rem; }
+.form label.wide { grid-column: 1 / -1; }
+.pill.k-mug { border-color: #e8a43c; background: linear-gradient(180deg, #fff6e2, #ffe2a6); color: var(--warn-ink); }
+.pill.k-free { border-color: #6dbf3a; background: linear-gradient(180deg, #f0ffe2, #cdf2a8); color: #245f0c; }
+td.wrap { white-space: normal; min-width: 160px; }
+
 /* My sites: glossy account cards */
 .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; align-items: start; }
 .site-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; overflow: hidden;
@@ -234,6 +255,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     <a href="#home" data-view="home">Home</a>
     <a href="#sites" data-view="sites">My sites</a>
     <a href="#offers" data-view="offers">Offers</a>
+    <a href="#journal" data-view="journal">Journal</a>
     <a href="#calc" data-view="calc">Calculator</a>
     <a href="#guide" data-view="guide">Guide</a>
     <a href="#settings" data-view="settings">Settings</a>
@@ -265,6 +287,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           </div>
           <div class="note warn small" id="db-note" hidden></div>
         </div>
+      </div>
+      <div class="window" id="mug-home" hidden><header class="titlebar amber"><span class="orb"></span><h2>Mug bet reminders</h2><span class="extra"><a href="#journal">Journal</a></span></header>
+        <div class="pane"><div class="mug-list" id="mug-home-list"></div></div>
       </div>
       <div class="window"><header class="titlebar"><span class="orb"></span><h2>Best bets to match right now</h2><span class="extra" id="picks-age"></span></header>
         <div class="pane">
@@ -346,6 +371,53 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         <div class="pane">
           <p class="note warn small">Found by an AI search of public web pages. Terms change, so check each offer on the bookmaker's own site before depositing. One account per person, in your own name, with your own debit card.</p>
           <div class="cards" id="new-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section data-section="journal" hidden>
+      <div class="window"><header class="titlebar amber"><span class="orb"></span><h2>Mug bet reminders</h2><span class="extra" id="mug-count"></span></header>
+        <div class="pane">
+          <p class="muted">Bookmakers restrict ("gub") accounts that only ever bet on offers. A few normal-looking "mug" bets keep you looking like a regular customer. This checks the bets in your journal and flags each site you've joined when it's time for one.</p>
+          <div class="mug-list" id="mug-list"></div>
+          <details class="tips"><summary>What makes a good mug bet?</summary>
+            <ul>
+              <li>A small, round stake: £2 to £5. Odd amounts like £10.37 look like matched betting.</li>
+              <li>A big, popular match and a normal market: match result, both teams to score, a goalscorer.</li>
+              <li>Odds between about 1.5 and 4. Lay it off on Betfair if you like: it then costs pennies.</li>
+              <li>Bet when there's no offer running, and now and then on the bookie's app, like a regular punter.</li>
+              <li>Don't withdraw the moment an offer ends: leave a balance there for a while.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <div>
+        <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Log a bet</h2></header>
+          <div class="pane">
+            <p class="note small" id="journal-login" hidden>Log in on the Home tab to keep a journal.</p>
+            <form class="form" id="jr-form">
+              <label>Date<input id="jr-date" type="date"></label>
+              <label>Site<select id="jr-site"></select></label>
+              <label>Type<select id="jr-kind"><option value="qualifying">Qualifying bet</option><option value="free">Free bet</option><option value="mug">Mug bet</option><option value="other">Other</option></select></label>
+              <label class="wide">Match and selection<input id="jr-event" maxlength="80" placeholder="Arsenal v Chelsea: Arsenal to win"></label>
+              <label>Stake £<input id="jr-stake" class="money" inputmode="decimal" placeholder="10"></label>
+              <label>Back odds<input id="jr-back" class="money" inputmode="decimal" placeholder="2.10"></label>
+              <label>Lay odds<input id="jr-lay" class="money" inputmode="decimal" placeholder="optional"></label>
+              <label>Result £<input id="jr-result" class="money" inputmode="decimal" placeholder="optional"></label>
+              <label class="wide">Notes<input id="jr-note" maxlength="140" placeholder="optional"></label>
+              <div><button class="btn green" type="submit">Save to journal</button></div>
+            </form>
+            <p class="err small" id="jr-err" hidden></p>
+            <p class="small muted">Result is what the bet (and its lay) made or lost overall, like -0.45. Leave it blank until it settles.</p>
+          </div>
+        </div>
+        <div class="window"><header class="titlebar"><span class="orb"></span><h2>Journal</h2><span class="extra" id="jr-total"></span></header>
+          <div class="pane"><div class="scroll"><table>
+            <thead><tr><th>Date</th><th>Site</th><th>Type</th><th>Bet</th><th class="num">Stake</th><th class="num">Result</th><th></th></tr></thead>
+            <tbody id="jr-body"></tbody></table></div>
+            <p class="small muted" id="jr-empty">No bets logged yet.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -501,7 +573,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   var lastEdit = 0;
   var db = null, canWrite = true, players = {}, meKey = null, me = null, writing = Promise.resolve(), pendingBubbles = 0, loaded = false;
 
-  function blank(name) { return { name: name, created: new Date().toISOString(), sites: {}, offers: [], bubbles: 0 }; }
+  function blank(name) { return { name: name, created: new Date().toISOString(), sites: {}, offers: [], journal: [], bubbles: 0 }; }
+  var KIND = { qualifying: "Qualifying", free: "Free bet", mug: "Mug bet", other: "Other" };
+  var ODDS_RE = /^\d{1,4}(\.\d{1,3})?$/;
   function clean(p) {
     var out = blank(typeof p.name === "string" ? p.name.slice(0, 20) : "player");
     out.created = typeof p.created === "string" ? p.created : out.created;
@@ -517,6 +591,15 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       out.offers.push({ id: String(o.id || Math.random().toString(36).slice(2, 10)).slice(0, 20), site: String(o.site || "").slice(0, 30),
         title: String(o.title || "").slice(0, 80), profit: Math.round(Number(o.profit) || 0), stage: o.stage === "done" ? "done" : "progress",
         date: typeof o.date === "string" ? o.date.slice(0, 10) : "" });
+    });
+    (Array.isArray(p.journal) ? p.journal : []).slice(0, 600).forEach(function (j) {
+      if (!j || typeof j !== "object") return;
+      var r = j.result === null || j.result === undefined || j.result === "" ? null : Math.round(Number(j.result));
+      out.journal.push({ id: String(j.id || Math.random().toString(36).slice(2, 10)).slice(0, 20), site: String(j.site || "").slice(0, 30),
+        date: typeof j.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : "", kind: KIND[j.kind] ? j.kind : "other",
+        event: String(j.event || "").slice(0, 80), stake: Math.max(0, Math.round(Number(j.stake) || 0)),
+        back: ODDS_RE.test(String(j.back || "")) ? String(j.back) : "", lay: ODDS_RE.test(String(j.lay || "")) ? String(j.lay) : "",
+        result: r === null || isNaN(r) ? null : r, note: String(j.note || "").slice(0, 140) });
     });
     return out;
   }
@@ -570,6 +653,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     $("offers-login").hidden = logged;
     var off = !logged || !db || !canWrite;
     Array.prototype.forEach.call($("offer-form").elements, function (x) { x.disabled = off; });
+    Array.prototype.forEach.call($("jr-form").elements, function (x) { x.disabled = off; });
+    $("journal-login").hidden = logged;
     if (logged) {
       $("who-name").textContent = me.name;
       $("hello").textContent = "Hi " + me.name;
@@ -581,7 +666,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       $("t-sites").textContent = t.joined;
       $("t-gubbed").textContent = t.gubbed + " gubbed";
     }
-    renderSites(); renderOffers(); renderClub();
+    renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug();
   }
   function setMoney(id, p) { var n = $(id); n.textContent = money(p); n.className = "big " + (p < 0 ? "neg" : p > 0 ? "pos" : ""); }
 
@@ -652,6 +737,86 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     if (s[field] === value) return;
     s[field] = value; me.sites[k] = s; players[meKey] = me;
     render(); saveSoon();
+  }
+
+  // ---------------------------------------------------------------- journal + mug bet reminders
+  var MUG_DAYS = 14, MUG_AFTER_OFFERS = 3;
+  function londonToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }); }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
+
+  function mugStatus(p) {
+    var today = londonToday(), out = [];
+    Object.keys(p.sites).forEach(function (k) {
+      if (p.sites[k].status !== "joined" || EXCHANGES[k]) return;
+      var bets = p.journal.filter(function (j) { return j.site === k && j.date; });
+      var mugs = bets.filter(function (j) { return j.kind === "mug"; }).map(function (j) { return j.date; }).sort();
+      var last = mugs.length ? mugs[mugs.length - 1] : null;
+      var offersSince = bets.filter(function (j) { return (j.kind === "qualifying" || j.kind === "free") && (!last || j.date > last); }).length;
+      var days = last ? daysBetween(last, today) : null, name = SITE_NAME[k] || k, level, msg;
+      if (!last && offersSince) { level = "due"; msg = offersSince + " offer bet" + (offersSince === 1 ? "" : "s") + " and no mug bet yet. Place one before your next offer."; }
+      else if (last && offersSince >= MUG_AFTER_OFFERS) { level = "due"; msg = offersSince + " offer bets since your last mug bet here."; }
+      else if (last && days >= MUG_DAYS) { level = "due"; msg = "Last mug bet was " + days + " days ago."; }
+      else if (last && days >= MUG_DAYS - 4) { level = "soon"; msg = "Last mug bet " + days + " days ago: one due in " + (MUG_DAYS - days) + " day" + (MUG_DAYS - days === 1 ? "" : "s") + "."; }
+      else if (last) { level = "ok"; msg = "Mug bet " + (days === 0 ? "today" : days + " day" + (days === 1 ? "" : "s") + " ago") + ". You're fine for now."; }
+      else { level = "ok"; msg = "No bets logged here yet."; }
+      out.push({ key: k, name: name, level: level, msg: msg });
+    });
+    var rank = { due: 0, soon: 1, ok: 2 };
+    return out.sort(function (a, b) { return rank[a.level] - rank[b.level] || a.name.localeCompare(b.name); });
+  }
+  function mugItem(m) {
+    var editable = !!me && !!db && canWrite;
+    var btn = m.level === "ok" ? null : el("button", { type: "button", cls: "btn small" + (m.level === "due" ? " green" : " ghost"), text: "Log mug bet" });
+    if (btn) { btn.disabled = !editable; btn.addEventListener("click", function () { startJournal(m.key, "mug"); }); }
+    return el("div", { cls: "mug " + m.level }, [el("span", { cls: "ic", "aria-hidden": "true", text: m.level === "ok" ? "✓" : "!" }),
+      el("div", { cls: "txt" }, [el("strong", { text: m.name }), el("span", { text: m.msg })]), btn]);
+  }
+  function renderMug() {
+    var list = me ? mugStatus(me) : [], due = list.filter(function (m) { return m.level !== "ok"; });
+    var box = $("mug-list"); box.textContent = "";
+    if (!me) box.appendChild(el("p", { cls: "small muted", text: "Log in to see reminders." }));
+    else if (!list.length) box.appendChild(el("p", { cls: "small muted", text: "Mark the sites you've joined under My sites, then log your bets below. Reminders appear here." }));
+    list.forEach(function (m) { box.appendChild(mugItem(m)); });
+    var n = list.filter(function (m) { return m.level === "due"; }).length;
+    $("mug-count").textContent = me ? (n ? n + " due" : "all good") : "";
+    var home = $("mug-home-list"); home.textContent = "";
+    due.slice(0, 4).forEach(function (m) { home.appendChild(mugItem(m)); });
+    $("mug-home").hidden = !due.length;
+  }
+  function startJournal(site, kind) {
+    location.hash = "#journal";
+    $("jr-site").value = site; $("jr-kind").value = kind; $("jr-date").value = londonToday();
+    if (kind === "mug" && !$("jr-stake").value) $("jr-stake").value = "5";
+    setTimeout(function () { $("jr-form").scrollIntoView({ block: "center" }); $("jr-event").focus(); }, 50);
+  }
+  function renderJournal() {
+    var sel = $("jr-site"), prev = sel.value; sel.textContent = "";
+    SITES.forEach(function (s) { sel.appendChild(el("option", { value: s[0], text: s[1] })); });
+    if (prev) sel.value = prev;
+    if (!$("jr-date").value) $("jr-date").value = londonToday();
+    var body = $("jr-body"); body.textContent = "";
+    var list = me ? me.journal.slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); }) : [];
+    $("jr-empty").hidden = list.length > 0;
+    var editable = !!me && !!db && canWrite, total = 0, mugs = 0;
+    list.forEach(function (j) {
+      if (j.result !== null) total += j.result; if (j.kind === "mug") mugs++;
+      var del = el("button", { type: "button", cls: "btn ghost small", text: "Delete" });
+      del.disabled = !editable;
+      del.addEventListener("click", function () {
+        if (del.dataset.armed) { me.journal = me.journal.filter(function (x) { return x.id !== j.id; }); players[meKey] = me; render(); save(); toast("Bet removed from the journal."); return; }
+        del.dataset.armed = "1"; del.textContent = "Confirm"; del.className = "btn danger small";
+        setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.className = "btn ghost small"; } }, 4000);
+      });
+      var odds = [j.back ? "@ " + j.back : "", j.lay ? "lay " + j.lay : ""].filter(Boolean).join(", ");
+      var bet = el("td", { cls: "wrap" }, [el("div", { text: j.event || "—" }),
+        odds || j.note ? el("div", { cls: "small muted", text: [odds, j.note].filter(Boolean).join(" · ") }) : null]);
+      body.appendChild(el("tr", null, [el("td", { text: j.date ? ukDate(j.date) : "" }), el("td", { text: SITE_NAME[j.site] || j.site }),
+        el("td", null, [el("span", { cls: "pill k-" + j.kind, text: KIND[j.kind] })]), bet,
+        el("td", { cls: "num", text: j.stake ? money(j.stake) : "" }),
+        el("td", { cls: "num " + (j.result < 0 ? "neg" : j.result > 0 ? "pos" : ""), text: j.result === null ? "open" : money(j.result) }),
+        el("td", null, [del])]));
+    });
+    $("jr-total").textContent = me && list.length ? list.length + " bets, " + mugs + " mug · " + money(total) : "";
   }
 
   function renderOffers() {
@@ -761,7 +926,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
 
   // ---------------------------------------------------------------- views
-  var VIEWS = ["home", "sites", "offers", "calc", "guide", "settings"];
+  var VIEWS = ["home", "sites", "offers", "journal", "calc", "guide", "settings"];
   var OLD_VIEWS = { "new": "offers", everyone: "settings", music: "settings" };  // old links still work
   var SONGS = [["b12dBv7EDjU", "Lease (extended)", "Takeshi Abo"], ["oTu4WcpB9Iw", "Mii Maker music", "Wii U"],
    ["DP3rDP02lE0", "Aquatic Ambience", "scizzie"], ["ynfoP5bPEIc", "Lotus Waters (remake)", "sam"]];
@@ -874,6 +1039,26 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   $("login-form").addEventListener("submit", function (e) { e.preventDefault(); login($("login-name").value); });
   $("logout").addEventListener("click", logout);
   $("calc-form").addEventListener("submit", runCalc);
+  $("jr-form").addEventListener("submit", function (e) {
+    e.preventDefault(); var err = $("jr-err"); err.hidden = true;
+    if (!me) return;
+    function fail(m) { err.textContent = m; err.hidden = false; }
+    var date = $("jr-date").value, stakeRaw = $("jr-stake").value.trim(), back = $("jr-back").value.trim(), lay = $("jr-lay").value.trim(), resRaw = $("jr-result").value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("Pick the date you placed the bet.");
+    if (date > londonToday()) return fail("That date is in the future.");
+    var stake = parsePennies(stakeRaw, false); if (stake === null) return fail("Stake is pounds and pence, like 5 or 10.50.");
+    if (back && !ODDS_RE.test(back)) return fail("Back odds are a decimal like 2.10.");
+    if (lay && !ODDS_RE.test(lay)) return fail("Lay odds are a decimal like 2.14.");
+    var result = resRaw === "" ? null : parsePennies(resRaw, true); if (result === null && resRaw !== "") return fail("Result is pounds and pence, like 21.50 or -0.45.");
+    var site = $("jr-site").value, kind = $("jr-kind").value;
+    me.journal.push({ id: Math.random().toString(36).slice(2, 10), site: site, date: date, kind: kind, event: $("jr-event").value.trim().slice(0, 80),
+      stake: stake, back: back, lay: lay, result: result, note: $("jr-note").value.trim().slice(0, 140) });
+    if (me.journal.length > 600) me.journal = me.journal.slice(-600);
+    var s = me.sites[site]; if (!s || s.status === "none") me.sites[site] = Object.assign({ deposited: 0, withdrawn: 0, balance: 0 }, s || {}, { status: "joined" });
+    players[meKey] = me;
+    ["jr-event", "jr-stake", "jr-back", "jr-lay", "jr-result", "jr-note"].forEach(function (id) { $(id).value = ""; });
+    render(); save(); toast(kind === "mug" ? "Mug bet logged. Nice and normal." : "Bet saved to your journal.");
+  });
   $("offer-form").addEventListener("submit", function (e) {
     e.preventDefault(); var err = $("of-err"); err.hidden = true;
     if (!me) return;
