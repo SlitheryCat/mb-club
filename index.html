@@ -223,6 +223,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           <div class="note warn small" id="db-note" hidden></div>
         </div>
       </div>
+      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Best bets to match right now</h2><span class="extra" id="picks-age"></span></header>
+        <div class="pane">
+          <p class="small muted">From Luke's scanner: the closest back and lay prices it found. Higher rating means a cheaper qualifying bet (100% = break even).</p>
+          <div class="note warn small" id="picks-stale" hidden></div>
+          <div class="scroll" id="picks-wrap" hidden><table>
+            <thead><tr><th>Kick-off</th><th>Match</th><th>Back</th><th>Bookmaker</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay £10 with</th><th class="num">Rating</th></tr></thead>
+            <tbody id="picks-body"></tbody></table></div>
+          <p class="small muted" id="picks-empty">No picks yet. They appear when the scanner runs.</p>
+          <p class="small muted">Prices move fast: always check both on the sites just before you bet, and use the Calculator with the live lay price.</p>
+        </div>
+      </div>
       <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Best new offers</h2><span class="extra" id="new-date"></span></header>
         <div class="pane"><div class="cards" id="home-new"></div><p class="small muted"><a href="#new">All new offers</a> · always check the terms on the bookmaker's own site.</p></div>
       </div>
@@ -808,8 +819,45 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     $("sync-state").textContent = "Offline"; db = null; render();
     var n = $("db-note"); n.textContent = msg; n.hidden = false;
   }
+  function ago(iso) {
+    var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (isNaN(m)) return "";
+    return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
+  }
+  var FLAG_TEXT = { "STALE-BACK": "bookie price may be old", "STALE-LAY": "lay price may be old", "THIN": "little money to lay", "ARB": "back beats lay (arb)" };
+  function renderPicks(data) {
+    var picks = (data && Array.isArray(data.picks) ? data.picks : []).filter(function (p) {
+      return p && typeof p.event === "string" && new Date(p.kickoff).getTime() > Date.now();
+    });
+    var when = data && (data.generated_at || data.published_at);
+    $("picks-age").textContent = when ? "updated " + ago(when) : "";
+    var stale = $("picks-stale"), mins = when ? (Date.now() - new Date(when).getTime()) / 60000 : Infinity;
+    stale.hidden = !(picks.length && mins > 30);
+    stale.textContent = "These are from " + ago(when) + ", so Luke's scanner probably isn't running. Prices will have moved: check them before using any of these.";
+    $("picks-wrap").hidden = !picks.length; $("picks-empty").hidden = !!picks.length;
+    var body = $("picks-body"); body.textContent = "";
+    picks.forEach(function (p) {
+      var site = SITES.filter(function (s) { return s[0] === p.bookmaker; })[0];
+      var k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
+      var r = Number(p.rating);
+      body.appendChild(el("tr", null, [
+        el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
+        el("td", { text: p.event }),
+        el("td", null, [el("strong", { text: String(p.selection || "") })]),
+        el("td", null, [site ? link(site[2], site[1] + " ↗") : el("span", { text: SITE_NAME[p.bookmaker] || String(p.bookmaker || "") })]),
+        el("td", { cls: "num", text: String(p.back_odds || "") }),
+        el("td", { cls: "num", text: String(p.lay_odds || "") }),
+        el("td", { cls: "num", text: p.lay_stake ? "£" + p.lay_stake : "" }),
+        el("td", { cls: "num" }, [el("span", { cls: "pill " + (r >= 97 ? "ok" : r >= 94 ? "" : "warn"), text: isNaN(r) ? "" : r.toFixed(1) + "%" }),
+          flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null])
+      ]));
+    });
+  }
+  window.__mbcPicks = renderPicks;  // for one-off checks
   function refresh() {
     if (!db) return;
+    api("picks?select=data&key=eq.latest").then(function (r) { return r.json(); })
+      .then(function (rows) { renderPicks(Array.isArray(rows) && rows[0] ? rows[0].data : null); }, function () {});
     api("players?select=key,data").then(function (r) { return r.json(); }).then(function (rows) {
       var next = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && ALLOWED[row.key] && row.data && typeof row.data === "object") next[row.key] = row.data; });
       players = next; loaded = true; $("sync-state").textContent = "Live"; $("db-note").hidden = true;
