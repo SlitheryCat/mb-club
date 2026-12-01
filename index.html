@@ -322,14 +322,15 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       <div class="window" id="mug-home" hidden><header class="titlebar amber"><span class="orb"></span><h2>Mug bet reminders</h2><span class="extra"><a href="#journal">Journal</a></span></header>
         <div class="pane"><div class="mug-list" id="mug-home-list"></div></div>
       </div>
-      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Best bets to match right now</h2><span class="extra" id="picks-age"></span></header>
+      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Your next bets</h2><span class="extra" id="picks-age"></span></header>
         <div class="pane">
-          <p class="small muted">From the club's scanner: the closest back and lay prices it found. Higher rating means a cheaper qualifying bet (100% = break even).</p>
+          <p class="small muted">Only bookmakers where you have something to use: <strong>free bets waiting</strong> (offers marked In progress under Offers) and <strong>sign-up offers</strong> you haven't claimed yet. For each, the best match the scanner found.</p>
           <div class="note warn small" id="picks-stale" hidden></div>
           <div class="scroll" id="picks-wrap" hidden><table>
-            <thead><tr><th>Kick-off</th><th>Match</th><th>Back</th><th>Bookmaker</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay £10 with</th><th class="num">Rating</th></tr></thead>
+            <thead><tr><th>Step</th><th>Bookmaker</th><th>Kick-off</th><th>Bet</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay stake</th><th class="num">Rating</th></tr></thead>
             <tbody id="picks-body"></tbody></table></div>
           <div class="tier-key" id="picks-key" hidden></div>
+          <div class="tier-key" id="picks-key-fb" hidden></div>
           <p class="small muted" id="picks-skipped" hidden></p>
           <p class="small muted" id="picks-empty">No picks yet. They appear when the scanner runs.</p>
           <p class="small muted">Prices move fast: always check both on the sites just before you bet, and use the Calculator with the live lay price.</p>
@@ -1363,40 +1364,83 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     Object.keys(me.sites).forEach(function (k) { if (me.sites[k].status === "gubbed" || me.sites[k].status === "closed") out[k] = 1; });
     return out;
   }
+  // ---------------------------------------------------------------- your next bets (offer-led)
+  var NOT_IN_FEED = { bet365: 1, midnite: 1 };  // bookmakers The Odds API doesn't carry
+  function rowsAt(data, site) {
+    return (data && Array.isArray(data.picks) ? data.picks : []).filter(function (p) {
+      return p && p.bookmaker === site && typeof p.event === "string" && new Date(p.kickoff).getTime() > Date.now() &&
+        ODDS_RE.test(String(p.back_odds)) && ODDS_RE.test(String(p.lay_odds));
+    });
+  }
+  function rateRow(p, mode, stakeText) {  // recalculated with this person's commission and the offer's stake
+    var r = calc(mode, scaled(stakeText), scaled(p.back_odds), scaled(p.lay_odds), scaled(prefs().comm));
+    return r.err ? null : r;
+  }
+  function bestAt(data, site, mode, stakeText, minOdds) {
+    var best = null;
+    rowsAt(data, site).forEach(function (p) {
+      if (minOdds && Number(p.back_odds) < Number(minOdds)) return;
+      var r = rateRow(p, mode, stakeText); if (!r) return;
+      if (!best || Number(r.rating) > Number(best.r.rating)) best = { p: p, r: r };
+    });
+    return best;
+  }
+  function nextBets(data) {
+    var skip = skippedSites(), out = [], seenSite = {};
+    // 1. free bets waiting: offers marked In progress under Offers
+    (me ? me.offers : []).filter(function (o) { return o.stage === "progress" && o.site && !skip[o.site]; }).forEach(function (o) {
+      if (seenSite["f" + o.site]) return; seenSite["f" + o.site] = 1;
+      out.push({ kind: "free", site: o.site, title: o.title, stake: "10", best: bestAt(data, o.site, "snr", "10", null) });
+    });
+    // 2. sign-up offers not used yet
+    allOffers().forEach(function (o) {
+      var site = siteKeyFor(o);
+      if (usedBy(o) || (site && skip[site])) return;
+      var stake = o.stake && /^\d+(\.\d+)?$/.test(o.stake) ? o.stake : "10";
+      out.push({ kind: "qual", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds,
+        best: site && !NOT_IN_FEED[site] ? bestAt(data, site, "qualifying", stake, o.min_odds) : null, noFeed: !site || !!NOT_IN_FEED[site] });
+    });
+    var rank = function (a) { return (a.kind === "free" ? 0 : 1) * 1000 - (a.best ? Number(a.best.r.rating) : -500); };
+    return { list: out.sort(function (a, b) { return rank(a) - rank(b); }), skipped: Object.keys(skip).length };
+  }
   function renderPicks(data) {
     LAST_PICKS = data;
-    var skip = skippedSites(), bestOf = {}, hidden = 0;
-    var picks = (data && Array.isArray(data.picks) ? data.picks : []).filter(function (p) {
-      return p && typeof p.event === "string" && new Date(p.kickoff).getTime() > Date.now();
-    }).filter(function (p) { if (skip[p.bookmaker]) { hidden++; return false; } return true; })
-      .sort(function (a, b) { return Number(b.rating) - Number(a.rating); })
-      .filter(function (p) {  // best usable bookmaker for each selection
-        var k = p.event + "|" + p.selection; if (bestOf[k]) return false; bestOf[k] = 1; return true;
-      }).slice(0, 12);
-    $("picks-skipped").hidden = !hidden;
-    $("picks-skipped").textContent = hidden ? "Leaving out sites you've marked Gubbed or Closed under My sites." : "";
+    var nb = nextBets(data), list = nb.list;
     var when = data && (data.generated_at || data.published_at);
-    $("picks-age").textContent = when ? "updated " + ago(when) : "";
+    $("picks-age").textContent = when ? "prices " + ago(when) : "";
     var stale = $("picks-stale"), mins = when ? (Date.now() - new Date(when).getTime()) / 60000 : Infinity;
-    stale.hidden = !(picks.length && mins > 30);
-    stale.textContent = "These are from " + ago(when) + ", so the scanner probably isn't running. Prices will have moved: check them before using any of these.";
-    $("picks-wrap").hidden = !picks.length; $("picks-empty").hidden = !!picks.length;
-    $("picks-key").hidden = !picks.length; if (picks.length && !$("picks-key").childNodes.length) renderTierKey($("picks-key"), false);
-    picks.sort(function (a, b) { return Number(b.rating) - Number(a.rating); });
+    stale.hidden = !(list.length && when && mins > 30);
+    stale.textContent = "Prices are from " + ago(when) + ", so the scanner probably isn't running. Check both prices on the sites before betting.";
+    $("picks-skipped").hidden = !nb.skipped;
+    $("picks-skipped").textContent = nb.skipped ? "Sites you've marked Gubbed or Closed under My sites are left out." : "";
+    $("picks-wrap").hidden = !list.length; $("picks-empty").hidden = !!list.length;
+    $("picks-empty").textContent = data ? "Nothing to bet on right now: no unused offers or free bets waiting." : "No prices yet. They appear when the scanner runs.";
+    var hasQ = list.some(function (a) { return a.kind === "qual"; }), hasF = list.some(function (a) { return a.kind === "free"; });
+    $("picks-key").hidden = !hasQ; if (hasQ && !$("picks-key").childNodes.length) { renderTierKey($("picks-key"), false); $("picks-key").firstChild.textContent = "Qualifying bets:"; }
+    $("picks-key-fb").hidden = !hasF; if (hasF && !$("picks-key-fb").childNodes.length) { renderTierKey($("picks-key-fb"), true); $("picks-key-fb").firstChild.textContent = "Free bets:"; }
     var body = $("picks-body"); body.textContent = "";
-    picks.forEach(function (p) {
-      var site = SITES.filter(function (s) { return s[0] === p.bookmaker; })[0];
-      var k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
-      var r = Number(p.rating), tr = tierFor(r, false);
+    list.forEach(function (a) {
+      var site = SITES.filter(function (x) { return x[0] === a.site; })[0], name = site ? site[1] : (a.name || SITE_NAME[a.site] || a.site || "");
+      var free = a.kind === "free", b = a.best, tr = b ? tierFor(b.r.rating, free) : null;
+      var step = el("td", { cls: "wrap" }, [
+        el("span", { cls: "pill " + (free ? "k-free" : ""), text: free ? "Use free bet" : "Sign up + qualify" }),
+        el("div", { cls: "small muted", text: (a.title || "") + (free ? " · rated per £10 free bet" : " · stake £" + a.stake + (a.minOdds ? ", min odds " + a.minOdds : "")) })]);
+      var bk = el("td", null, [site ? link(site[2], name + " ↗") : el("strong", { text: name })]);
+      if (!b) {
+        body.appendChild(el("tr", null, [step, bk, el("td", { cls: "wrap muted", colspan: "6",
+          text: !a.noFeed ? "No usable price right now" + (a.minOdds ? " at odds " + a.minOdds + "+" : "") + ". Check back after the next scan."
+                       : "Not in the price feed (it covers 18 bookmakers). Use the Calculator with prices from their site." })]));
+        return;
+      }
+      var p = b.p, k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
       body.appendChild(el("tr", tr ? { cls: "tier-row", style: "--tier-c:" + tr.c } : null, [
+        step, bk,
         el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
-        el("td", { text: p.event }),
-        el("td", null, [el("strong", { text: String(p.selection || "") })]),
-        el("td", null, [site ? link(site[2], site[1] + " ↗") : el("span", { text: SITE_NAME[p.bookmaker] || String(p.bookmaker || "") })]),
-        el("td", { cls: "num", text: String(p.back_odds || "") }),
-        el("td", { cls: "num", text: String(p.lay_odds || "") }),
-        el("td", { cls: "num", text: p.lay_stake ? "£" + p.lay_stake : "" }),
-        el("td", { cls: "num" }, [tierBadge(r, false, false),
+        el("td", { cls: "wrap" }, [el("strong", { text: String(p.selection || "") }), el("div", { cls: "small muted", text: p.event })]),
+        el("td", { cls: "num", text: String(p.back_odds) }),
+        el("td", { cls: "num", text: String(p.lay_odds) }),
+        el("td", { cls: "num", text: money(b.r.lay) }),
+        el("td", { cls: "num" }, [tierBadge(b.r.rating, free, false),
           flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null])
       ]));
     });
@@ -1406,10 +1450,10 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     if (!db) return;
     api("picks?select=key,data&key=in.(latest,new_offers)").then(function (r) { return r.json(); }).then(function (rows) {
       var by = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && row.data && typeof row.data === "object") by[row.key] = row.data; });
-      renderPicks(by.latest || null);
       // Offers the bot has found are added to the built-in list (never replacing it).
       var o = by.new_offers, j = o ? JSON.stringify(o) : "";
       if (o && Array.isArray(o.offers) && j !== serverOffersJson) { serverOffersJson = j; SERVER_OFFERS = o; renderNew(); }
+      renderPicks(by.latest || null);  // after the offers, since next bets are built from them
     }, function () {});
     api("players?select=key,data").then(function (r) { return r.json(); }).then(function (rows) {
       var next = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && typeof row.key === "string" && row.data && typeof row.data === "object") next[row.key] = row.data; });
