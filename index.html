@@ -1647,7 +1647,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     return all.filter(function (x) { var k = x.p.event + "|" + x.p.selection; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, n || 1);
   }
   function bestAt(data, site, mode, stakeText, minOdds) { return topAt(data, site, mode, stakeText, minOdds, 1)[0] || null; }
-  var MORE_OPTIONS = 8, EXPANDED = {};
+  var MORE_OPTIONS = 1, EXPANDED = {};  // one best match per offer
   function nextBets(data) {
     var skip = skippedSites(), out = [];
     (me ? me.offers : []).forEach(function (o) {
