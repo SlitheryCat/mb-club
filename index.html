@@ -152,6 +152,25 @@ tr.me td { font-weight: 600; }
 .card.used { opacity: .7; }
 .card .warn-text { color: var(--warn-ink); }
 
+/* rating tiers: diamond > dark green > light green > yellow > orange > red */
+.tier { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border-radius: 999px; font-weight: 700; font-size: .84rem;
+  font-variant-numeric: tabular-nums; white-space: nowrap; border: 1px solid; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 3px rgba(0,40,80,.2); }
+.tier .gem { font-size: .8em; line-height: 1; }
+.tier .nm { font-weight: 600; font-size: .78em; opacity: .9; }
+.t-diamond { color: #064a72; border-color: #5cc6f0; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #f2fdff 0%, #b8ecff 30%, #ffffff 48%, #8edcff 62%, #e6faff 100%); box-shadow: 0 0 0 1px rgba(120,220,255,.5), 0 0 10px rgba(110,215,255,.75); }
+.t-diamond::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+  transform: skewX(-20deg); animation: shine 2.8s ease-in-out infinite; }
+@keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.t-dgreen { color: #fff; text-shadow: 0 1px 1px rgba(0,40,0,.55); border-color: #1d6b0c; background: linear-gradient(180deg, #5cb82c 0%, #2f8a14 50%, #237010 51%, #3f9a1e 100%); }
+.t-lgreen { color: #1f5a08; border-color: #74c63d; background: linear-gradient(180deg, #f0ffdf 0%, #c9f29a 50%, #b2ea7a 51%, #d6f7b0 100%); }
+.t-yellow { color: #6a5200; border-color: #e6c22a; background: linear-gradient(180deg, #fffbe0 0%, #ffec85 50%, #ffe05a 51%, #fff1a6 100%); }
+.t-orange { color: #7a3a00; border-color: #f09a35; background: linear-gradient(180deg, #fff2e2 0%, #ffcb8a 50%, #ffb560 51%, #ffd9a8 100%); }
+.t-red { color: #fff; text-shadow: 0 1px 1px rgba(80,0,0,.5); border-color: #b3261a; background: linear-gradient(180deg, #ff8a7a 0%, #e0402e 50%, #c9301f 51%, #ec5a48 100%); }
+tr.tier-row td:first-child { box-shadow: inset 4px 0 0 var(--tier-c, transparent); }
+.tier-key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 2px; font-size: .82rem; color: var(--ink-soft); }
+.tile .big .tier { font-size: 1.15rem; padding: 3px 14px 3px 10px; }
+
 /* settings */
 .form.prefs { align-items: start; }
 .form.prefs h3.wide { grid-column: 1 / -1; margin: 6px 0 -2px; }
@@ -310,6 +329,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           <div class="scroll" id="picks-wrap" hidden><table>
             <thead><tr><th>Kick-off</th><th>Match</th><th>Back</th><th>Bookmaker</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay £10 with</th><th class="num">Rating</th></tr></thead>
             <tbody id="picks-body"></tbody></table></div>
+          <div class="tier-key" id="picks-key" hidden></div>
           <p class="small muted" id="picks-empty">No picks yet. They appear when the scanner runs.</p>
           <p class="small muted">Prices move fast: always check both on the sites just before you bet, and use the Calculator with the live lay price.</p>
         </div>
@@ -1052,6 +1072,37 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       layWin: Number(roundDiv(layWins, S * S)), rating: (Number(rating) / 100).toFixed(2) };
   }
   window.__mbcCalc = calc; window.__mbcScaled = scaled;  // for one-off checks
+  // Rating tiers. Qualifying bets cost a little (100% = break even); free bets keep a share of their value.
+  var TIERS = [
+    { cls: "t-diamond", name: "Diamond", c: "#5cc6f0", q: 98, f: 85, gem: "◆" },
+    { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 97, f: 80 },
+    { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 96, f: 77 },
+    { cls: "t-yellow", name: "OK", c: "#f0cc2a", q: 95, f: 74 },
+    { cls: "t-orange", name: "Poor", c: "#f39a35", q: 93, f: 70 },
+    { cls: "t-red", name: "Avoid", c: "#d9382a", q: -Infinity, f: -Infinity }
+  ];
+  function tierFor(rating, freeBet) {
+    var r = Number(rating); if (isNaN(r)) return null;
+    for (var i = 0; i < TIERS.length; i++) if (r >= (freeBet ? TIERS[i].f : TIERS[i].q)) return TIERS[i];
+    return TIERS[TIERS.length - 1];
+  }
+  function tierBadge(rating, freeBet, withName) {
+    var t = tierFor(rating, freeBet), r = Number(rating);
+    if (!t) return el("span", { text: "" });
+    return el("span", { cls: "tier " + t.cls, title: t.name + " (" + r.toFixed(1) + "%)" }, [
+      t.gem ? el("span", { cls: "gem", "aria-hidden": "true", text: t.gem }) : null,
+      el("span", { text: r.toFixed(1) + "%" }), withName ? el("span", { cls: "nm", text: t.name }) : null]);
+  }
+  function renderTierKey(box, freeBet) {
+    box.textContent = "";
+    box.appendChild(el("span", { text: "Rating key:" }));
+    TIERS.forEach(function (t, i) {
+      var label = i === TIERS.length - 1 ? "under " + (freeBet ? TIERS[i - 1].f : TIERS[i - 1].q) + "%" : (freeBet ? t.f : t.q) + "%+";
+      box.appendChild(el("span", { cls: "tier " + t.cls }, [t.gem ? el("span", { cls: "gem", text: t.gem }) : null, el("span", { text: t.name }),
+        el("span", { cls: "nm", text: label })]));
+    });
+  }
+
   function runCalc(e) {
     if (e) e.preventDefault();
     var mode = $("c-mode").value, r = calc(mode, scaled($("c-stake").value), scaled($("c-back").value), scaled($("c-lay").value), scaled($("c-comm").value));
@@ -1059,7 +1110,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     [["Lay stake", money(r.lay), "at " + $("c-lay").value.trim()], ["Liability", money(r.liability), "needed in Betfair"],
      ["If back wins", money(r.back), ""], ["If lay wins", money(r.layWin), ""],
      ["Rating", r.rating + "%", mode === "qualifying" ? "100% = break even" : "share of the free bet kept"]].forEach(function (t, i) {
-      var big = el("div", { cls: "big" + ((i === 2 || i === 3) ? (t[1][0] === "-" ? " neg" : " pos") : ""), text: t[1] });
+      var big = i === 4 ? el("div", { cls: "big" }, [tierBadge(r.rating, mode !== "qualifying", true)])
+        : el("div", { cls: "big" + ((i === 2 || i === 3) ? (t[1][0] === "-" ? " neg" : " pos") : ""), text: t[1] });
       out.appendChild(el("div", { cls: "tile" }, [el("div", { cls: "label", text: t[0] }), big, t[2] ? el("div", { cls: "sub", text: t[2] }) : null]));
     });
   }
@@ -1313,12 +1365,14 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     stale.hidden = !(picks.length && mins > 30);
     stale.textContent = "These are from " + ago(when) + ", so the scanner probably isn't running. Prices will have moved: check them before using any of these.";
     $("picks-wrap").hidden = !picks.length; $("picks-empty").hidden = !!picks.length;
+    $("picks-key").hidden = !picks.length; if (picks.length && !$("picks-key").childNodes.length) renderTierKey($("picks-key"), false);
+    picks.sort(function (a, b) { return Number(b.rating) - Number(a.rating); });
     var body = $("picks-body"); body.textContent = "";
     picks.forEach(function (p) {
       var site = SITES.filter(function (s) { return s[0] === p.bookmaker; })[0];
       var k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
-      var r = Number(p.rating);
-      body.appendChild(el("tr", null, [
+      var r = Number(p.rating), tr = tierFor(r, false);
+      body.appendChild(el("tr", tr ? { cls: "tier-row", style: "--tier-c:" + tr.c } : null, [
         el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
         el("td", { text: p.event }),
         el("td", null, [el("strong", { text: String(p.selection || "") })]),
@@ -1326,7 +1380,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         el("td", { cls: "num", text: String(p.back_odds || "") }),
         el("td", { cls: "num", text: String(p.lay_odds || "") }),
         el("td", { cls: "num", text: p.lay_stake ? "£" + p.lay_stake : "" }),
-        el("td", { cls: "num" }, [el("span", { cls: "pill " + (r >= 97 ? "ok" : r >= 94 ? "" : "warn"), text: isNaN(r) ? "" : r.toFixed(1) + "%" }),
+        el("td", { cls: "num" }, [tierBadge(r, false, false),
           flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null])
       ]));
     });
