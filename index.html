@@ -216,6 +216,34 @@ tr.tier-row td:first-child { box-shadow: inset 4px 0 0 var(--tier-c, transparent
 tr.alt-row td { background: rgba(240,248,255,.7) !important; font-size: .92em; }
 td.alt-gap { text-align: right; color: var(--ink-soft); font-style: italic; }
 .more-btn { margin-top: 5px; }
+/* Your next bets: fits the window, no sideways scrolling */
+.nb-wrap { border-radius: 10px; border: 1px solid #fff; background: rgba(255,255,255,.88); overflow: hidden; }
+table.nb { table-layout: fixed; width: 100%; }
+table.nb th, table.nb td { white-space: normal; padding: 7px 8px; }
+table.nb th:nth-child(1) { width: 30%; } table.nb th:nth-child(2) { width: 31%; } table.nb th:nth-child(3) { width: 11%; }
+table.nb th:nth-child(4) { width: 9%; } table.nb th:nth-child(5) { width: 10%; } table.nb th:nth-child(6) { width: 9%; }
+.nb-bk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.nb-bk .pill { font-size: .7rem; }
+.nb-terms, .nb-bet .small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.nb-bet strong { overflow-wrap: anywhere; }
+.nb-odds { white-space: nowrap !important; }
+.nb-rate { white-space: nowrap !important; }
+.flag-ic { display: inline-block; margin-left: 3px; color: #c27400; cursor: help; font-size: .9rem; }
+.flag-ic:focus::after, .flag-ic:hover::after { content: attr(title); position: absolute; right: 8px; margin-top: 22px; z-index: 3; width: 220px; white-space: normal;
+  text-align: left; padding: 6px 9px; border-radius: 8px; background: #fff; border: 1px solid #f1b45c; box-shadow: var(--shadow); font-size: .78rem; color: var(--ink); }
+.nb-rate { position: relative; }
+table.nb td:last-child .btn { padding: 3px 9px; }
+table.nb .tier { font-size: .78rem; padding: 2px 8px 2px 6px; }
+@media (max-width: 760px) {
+  table.nb thead { display: none; }
+  table.nb, table.nb tbody, table.nb tr, table.nb td { display: block; width: auto; }
+  table.nb tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  table.nb td { padding: 0; border: 0; text-align: left; background: none !important; box-shadow: none !important; }
+  table.nb td.nb-offer, table.nb td.nb-bet, table.nb td.nb-none { grid-column: 1 / -1; }
+  table.nb td.num { display: flex; gap: 6px; align-items: center; }
+  table.nb td[data-l]::before { content: attr(data-l) ": "; color: var(--ink-soft); font-size: .78rem; }
+  table.nb tr.tier-row { box-shadow: inset 4px 0 0 var(--tier-c, transparent); }
+}
 .tier-key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 2px; font-size: .82rem; color: var(--ink-soft); }
 .tile .big .tier { font-size: 1.15rem; padding: 3px 14px 3px 10px; }
 
@@ -377,8 +405,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         <div class="pane">
           <p class="small muted">Only bookmakers where you have something to do: <strong>free bets to use</strong>, <strong>qualifying bets</strong> for offers you've started, and <strong>new sign-up offers</strong>. For each, the best match the scanner found. Press <strong>Bet this</strong> for the lay stake.</p>
           <div class="note warn small" id="picks-stale" hidden></div>
-          <div class="scroll" id="picks-wrap" hidden><table>
-            <thead><tr><th>Step</th><th>Bookmaker</th><th>Kick-off</th><th>Bet</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay stake</th><th class="num">Rating</th><th></th></tr></thead>
+          <div class="nb-wrap" id="picks-wrap" hidden><table class="nb">
+            <thead><tr><th>Offer</th><th>Best bet</th><th class="num">Back / lay</th><th class="num">Lay stake</th><th class="num">Rating</th><th></th></tr></thead>
             <tbody id="picks-body"></tbody></table></div>
           <div class="tier-key" id="picks-key" hidden></div>
           <div class="tier-key" id="picks-key-fb" hidden></div>
@@ -1651,6 +1679,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     var all = [], seen = {};
     rowsAt(data, site).forEach(function (p) {
       if (minOdds && Number(p.back_odds) < Number(minOdds)) return;
+      // A bookie price above the lay price is only real if it's fresh; an old one has almost always moved since.
+      var fl = Array.isArray(p.flags) ? p.flags : [];
+      if (fl.indexOf("STALE-BACK") >= 0 && Number(p.back_odds) > Number(p.lay_odds)) return;
       var r = rateRow(p, mode, stakeText); if (r) all.push({ p: p, r: r });
     });
     all.sort(function (a, b) { return Number(b.r.rating) - Number(a.r.rating); });
@@ -1710,9 +1741,11 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       var site = SITES.filter(function (x) { return x[0] === a.site; })[0], name = site ? site[1] : (a.name || SITE_NAME[a.site] || a.site || "");
       var free = a.kind === "free", b = a.best, tr = b ? tierFor(b.r.rating, free) : null;
       var STEP_TEXT = { free: "Use free bet", qual: "Qualifying bet", signup: "Finish signing up", "new": "New offer" };
-      var step = el("td", { cls: "wrap" }, [
-        el("span", { cls: "pill " + (free ? "k-free" : a.kind === "new" ? "" : "ok"), text: STEP_TEXT[a.kind] }),
-        el("div", { cls: "small muted", text: (a.title || "") + (free ? "" : a.kind === "signup" ? "" : " · stake £" + a.stake + (a.minOdds ? ", min odds " + a.minOdds : "")) })]);
+      var terms = (a.title || "") + (free ? "" : a.kind === "signup" ? "" : " · stake £" + a.stake + (a.minOdds ? ", min odds " + a.minOdds : ""));
+      var step = el("td", { cls: "nb-offer" }, [
+        el("div", { cls: "nb-bk" }, [site ? link(site[2], name + " ↗") : el("strong", { text: name }),
+          el("span", { cls: "pill " + (free ? "k-free" : a.kind === "new" ? "" : "ok"), text: STEP_TEXT[a.kind] })]),
+        el("div", { cls: "nb-terms small muted", title: terms, text: terms })]);
       var action = el("td");
       if (a.kind === "new" && me && a.site) {
         var sb = el("button", { type: "button", cls: "btn small", text: "Start" }); sb.disabled = !db || !canWrite;
@@ -1727,9 +1760,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         gb.addEventListener("click", function () { location.hash = "#offers"; setTimeout(function () { var c = $("run-" + a.run.id); if (c) c.scrollIntoView({ block: "center" }); }, 80); });
         action.appendChild(gb);
       }
-      var bk = el("td", null, [site ? link(site[2], name + " ↗") : el("strong", { text: name })]);
       if (!b) {
-        body.appendChild(el("tr", null, [step, bk, el("td", { cls: "wrap muted", colspan: "6",
+        body.appendChild(el("tr", null, [step, el("td", { cls: "nb-none muted small", colspan: "4",
           text: a.kind === "signup" ? "Open your account, then the qualifying bet shows here."
             : !a.noFeed ? "No usable price right now" + (a.minOdds ? " at odds " + a.minOdds + "+" : "") + ". Check back after the next scan."
             : "Not in the price feed (it covers 18 bookmakers). Use the Calculator with prices from their site." }), action]));
@@ -1742,28 +1774,28 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         tg.addEventListener("click", function () { EXPANDED[a.key] = !EXPANDED[a.key]; renderPicks(LAST_PICKS); });
         step.appendChild(el("div", null, [tg]));
       }
-      body.appendChild(betRow(b, free, [step, bk], action, false));
+      body.appendChild(betRow(b, free, [step], action, false));
       if (more.length && EXPANDED[a.key]) more.forEach(function (alt) {
         var act = el("td");
         if (a.run && (a.kind === "free" || a.kind === "qual")) {
           var ab = el("button", { type: "button", cls: "btn small green", text: "Bet this" });
           ab.addEventListener("click", function () { openCalc(betCtx(a.run, a.kind, alt, a.stake, a.fb)); }); act.appendChild(ab);
         }
-        body.appendChild(betRow(alt, free, [el("td", { cls: "alt-gap", colspan: "2", text: "or" })], act, true));
+        body.appendChild(betRow(alt, free, [el("td", { cls: "alt-gap", text: "or" })], act, true));
       });
     });
   }
   function betRow(b, free, lead, action, alt) {
     var p = b.p, k = new Date(p.kickoff), tr = tierFor(b.r.rating, free), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
     var attrs = { cls: "tier-row" + (alt ? " alt-row" : ""), style: tr ? "--tier-c:" + tr.c : "" };
+    var when = k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
     return el("tr", attrs, lead.concat([
-      el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
-      el("td", { cls: "wrap" }, [el("strong", { text: String(p.selection || "") }), el("div", { cls: "small muted", text: p.event })]),
-      el("td", { cls: "num", text: String(p.back_odds) }),
-      el("td", { cls: "num", text: String(p.lay_odds) }),
-      el("td", { cls: "num", text: money(b.r.lay) }),
-      el("td", { cls: "num" }, [tierBadge(b.r.rating, free, false),
-        flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null]),
+      el("td", { cls: "nb-bet" }, [el("strong", { text: String(p.selection || "") }), el("div", { cls: "small muted", text: p.event + " · " + when })]),
+      el("td", { cls: "num nb-odds", "data-l": "Back / lay" }, [el("span", { text: String(p.back_odds) }), el("span", { cls: "muted", text: " / " }), el("span", { text: String(p.lay_odds) })]),
+      el("td", { cls: "num", "data-l": "Lay stake", text: money(b.r.lay) }),
+      el("td", { cls: "num nb-rate" }, [tierBadge(b.r.rating, free, false),
+        flags.length ? el("span", { cls: "flag-ic", tabindex: "0", title: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") +
+          ". Check both prices on the sites before betting.", "aria-label": "Warning", text: "⚠" }) : null]),
       action]));
   }
   window.__mbcPicks = renderPicks;  // for one-off checks
