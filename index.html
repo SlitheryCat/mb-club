@@ -198,6 +198,14 @@ ol.steps li span { display: block; overflow: hidden; text-overflow: ellipsis; wh
 .t-diamond::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
   transform: skewX(-20deg); animation: shine 2.8s ease-in-out infinite; }
 @keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.t-mythic { color: #fff; text-shadow: 0 1px 2px rgba(60,0,110,.7); border-color: #7a2fe0; position: relative; overflow: hidden;
+  background: linear-gradient(120deg, #c9a2ff 0%, #8f3fff 30%, #e0c4ff 46%, #a55cff 58%, #6a1fd6 80%, #d7b5ff 100%); background-size: 220% 100%;
+  animation: mythic-flow 3.5s ease-in-out infinite; box-shadow: 0 0 0 1px rgba(190,140,255,.6), 0 0 12px rgba(155,77,255,.85), 0 0 22px rgba(200,150,255,.45); }
+.t-mythic::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+  transform: skewX(-20deg); animation: shine 2.2s ease-in-out infinite; }
+.t-mythic .gem { animation: twinkle 1.6s ease-in-out infinite; }
+@keyframes mythic-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .6; transform: scale(1.35) rotate(20deg); } }
 .t-dgreen { color: #fff; text-shadow: 0 1px 1px rgba(0,40,0,.55); border-color: #1d6b0c; background: linear-gradient(180deg, #5cb82c 0%, #2f8a14 50%, #237010 51%, #3f9a1e 100%); }
 .t-lgreen { color: #1f5a08; border-color: #74c63d; background: linear-gradient(180deg, #f0ffdf 0%, #c9f29a 50%, #b2ea7a 51%, #d6f7b0 100%); }
 .t-yellow { color: #6a5200; border-color: #e6c22a; background: linear-gradient(180deg, #fffbe0 0%, #ffec85 50%, #ffe05a 51%, #fff1a6 100%); }
@@ -1340,6 +1348,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   var TIERS = [
     // Qualifying: losing under 50p per £10 (95%) to unlock a free bet is good value; under 35p is great.
     // Free bets (stake not returned): keeping 75%+ of the free bet is good, 80%+ great.
+    { cls: "t-mythic", name: "Mythical", c: "#9b4dff", q: 98.7, f: 90, gem: "✦" },
     { cls: "t-diamond", name: "Diamond", c: "#5cc6f0", q: 98, f: 85, gem: "◆" },
     { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 96.5, f: 80 },
     { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 95, f: 75 },
