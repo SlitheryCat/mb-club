@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d5fb8"/>
+      <stop offset="0.32" stop-color="#2b95e6"/>
+      <stop offset="0.58" stop-color="#86cdf7"/>
+      <stop offset="0.76" stop-color="#e3f6ff"/>
+      <stop offset="1" stop-color="#f4fbff"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="1230" cy="150" r="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="0.12" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#e9fbff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="0.7" stop-color="#b8f4ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7fe7ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b6ea6a"/>
+      <stop offset="1" stop-color="#5fae25"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ee04a"/>
+      <stop offset="0.45" stop-color="#57ad1f"/>
+      <stop offset="1" stop-color="#2c7a0c"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cloud" x="-30%" y="-80%" width="160%" height="260%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="soft" x="-10%" y="-200%" width="120%" height="500%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+
+  <g fill="url(#ray)">
+    <polygon points="1230,150 520,1000 700,1000"/>
+    <polygon points="1230,150 860,1000 980,1000"/>
+    <polygon points="1230,150 1160,1000 1300,1000"/>
+    <polygon points="1230,150 1450,1000 1600,960"/>
+  </g>
+  <rect width="1600" height="1000" fill="url(#sun)"/>
+
+  <g fill="#ffffff" filter="url(#cloud)" opacity="0.92">
+    <ellipse cx="180" cy="210" rx="190" ry="48"/>
+    <ellipse cx="300" cy="185" rx="120" ry="46"/>
+    <ellipse cx="560" cy="330" rx="230" ry="40"/>
+    <ellipse cx="700" cy="305" rx="110" ry="38"/>
+    <ellipse cx="980" cy="120" rx="160" ry="34"/>
+    <ellipse cx="1420" cy="380" rx="220" ry="44"/>
+    <ellipse cx="1320" cy="360" rx="110" ry="36"/>
+    <ellipse cx="300" cy="520" rx="320" ry="44"/>
+    <ellipse cx="1150" cy="560" rx="380" ry="46"/>
+  </g>
+
+  <path d="M-120 640 C 260 520, 640 700, 1000 600 S 1500 470, 1720 520" fill="none"
+        stroke="url(#swoosh)" stroke-width="34" filter="url(#soft)"/>
+  <path d="M-120 676 C 300 580, 700 740, 1060 640 S 1520 520, 1720 560" fill="none"
+        stroke="url(#swoosh)" stroke-width="10" opacity="0.8"/>
+
+  <path d="M0 760 C 220 690, 470 690, 720 740 S 1180 800, 1600 700 L 1600 1000 L 0 1000 Z" fill="url(#hillBack)"/>
+  <path d="M0 860 C 300 760, 640 770, 900 830 S 1350 900, 1600 820 L 1600 1000 L 0 1000 Z" fill="url(#hillFront)"/>
+  <path d="M0 860 C 300 760, 640 770, 900 830 S 1350 900, 1600 820 L 1600 860 C 1350 935, 1100 880, 900 868 S 300 800, 0 900 Z"
+        fill="url(#sheen)" opacity="0.5"/>
+</svg>

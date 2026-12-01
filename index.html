@@ -28,7 +28,7 @@
 }
 * { box-sizing: border-box; }
 body {
-  background:
+  background: url("scene.svg") center bottom / cover no-repeat,
     radial-gradient(120% 60% at 20% 108%, #7fd23c 0 38%, transparent 38.4%),
     radial-gradient(110% 55% at 85% 112%, #5cbc22 0 40%, transparent 40.4%),
     radial-gradient(60% 40% at 75% 8%, rgba(255,255,255,.85), transparent 70%),
@@ -149,6 +149,51 @@ tr.me td { font-weight: 600; }
 .card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(234,247,255,.9));
   border: 1px solid #fff; box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(10,80,140,.12); }
 .card .facts { font-size: .86rem; color: var(--ink-soft); }
+
+/* My sites: glossy account cards */
+.site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; align-items: start; }
+.site-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(240,250,255,.94) 50%, rgba(222,242,255,.92) 100%);
+  border: 1px solid rgba(255,255,255,.98); box-shadow: inset 0 1px 0 #fff, inset 0 -8px 16px rgba(120,190,240,.12), 0 6px 16px rgba(10,80,140,.14);
+  transition: box-shadow .2s ease, transform .2s ease; }
+.site-card::before { content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 40%; border-radius: 14px 14px 40% 40% / 14px 14px 22px 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,0)); pointer-events: none; }
+.site-card > * { position: relative; }
+.site-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 10px 22px rgba(10,80,140,.2); }
+.site-card.s-joined { border-color: #a6e47a; background: linear-gradient(180deg, #fbfff6 0%, #effbe2 55%, #def5c6 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(110,200,60,.35), 0 6px 18px rgba(60,150,20,.2); }
+.site-card.s-gubbed { border-color: #f3c473; background: linear-gradient(180deg, #fffdf6 0%, #fff4dd 60%, #ffe7bb 100%); }
+.site-card.s-closed { opacity: .72; filter: saturate(.5); }
+.sc-head { display: flex; align-items: center; gap: 11px; }
+.sc-orb { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1.1rem; color: #fff;
+  text-shadow: 0 1px 2px rgba(0,40,80,.55); box-shadow: inset 0 -4px 6px rgba(0,0,0,.2), 0 3px 6px rgba(0,40,80,.3);
+  background: radial-gradient(circle at 35% 26%, #fff 0 11%, #8fd8ff 27%, #1e8fe0 72%, #0b5fa8 100%); }
+.site-card.ex .sc-orb, .site-card.s-joined .sc-orb { background: radial-gradient(circle at 35% 26%, #fff 0 11%, #d4ffa0 27%, #5cbc22 72%, #2d7c0e 100%); }
+.site-card.s-gubbed .sc-orb { background: radial-gradient(circle at 35% 26%, #fff 0 11%, #ffe2a0 27%, #f0a22a 72%, #b86a06 100%); }
+.sc-name { flex: 1; min-width: 0; }
+.sc-name strong { display: block; font-size: 1.06rem; font-weight: 600; color: #0b4b78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-name small { color: var(--ink-soft); font-size: .8rem; }
+.seg { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: linear-gradient(180deg, rgba(200,228,248,.7), rgba(235,247,255,.9));
+  box-shadow: inset 0 2px 4px rgba(10,70,120,.16); border: 1px solid rgba(140,195,232,.6); }
+.seg button { flex: 1; min-width: 0; padding: 5px 2px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  font: 600 .78rem var(--font); color: var(--ink-soft); white-space: nowrap; }
+.seg button:hover:not([disabled]) { background: rgba(255,255,255,.75); color: var(--ink); }
+.seg button[aria-pressed="true"] { color: #fff; text-shadow: 0 1px 1px rgba(0,45,90,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 1px 3px rgba(0,50,100,.3);
+  background: linear-gradient(180deg, #aee4ff 0%, #4fb2f0 48%, #1d82d2 52%, #5cc3ff 100%); }
+.seg button.s-joined[aria-pressed="true"] { text-shadow: 0 1px 1px rgba(20,70,0,.5); background: linear-gradient(180deg, #dcf9b4 0%, #8bd84d 48%, #4fac1c 52%, #93e25c 100%); }
+.seg button.s-gubbed[aria-pressed="true"] { text-shadow: 0 1px 1px rgba(110,60,0,.5); background: linear-gradient(180deg, #fff0c4 0%, #ffc85a 48%, #f0a22a 52%, #ffcf6e 100%); }
+.seg button.s-closed[aria-pressed="true"] { background: linear-gradient(180deg, #eef2f5 0%, #b9c6d0 48%, #93a4b2 52%, #c3ced7 100%); }
+.seg button:focus-visible { outline: 2px solid #5cc3ff; outline-offset: 1px; }
+.seg button[disabled] { cursor: default; }
+.money3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.money3 label { display: grid; gap: 3px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.money3 .cur { display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(110,170,215,.8);
+  background: linear-gradient(180deg, #f3faff, #fff 40%); box-shadow: inset 0 2px 3px rgba(10,70,120,.12); color: var(--ink-soft); font-size: .9rem; text-transform: none; letter-spacing: 0; }
+.money3 .cur:focus-within { outline: 2px solid #5cc3ff; outline-offset: 1px; }
+.money3 input { all: unset; width: 100%; min-width: 0; padding: 6px 0; color: var(--ink); font: .95rem var(--font); font-variant-numeric: tabular-nums; text-align: right; }
+.sc-net { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px dashed rgba(110,170,215,.55); font-size: .86rem; color: var(--ink-soft); }
+.sc-net strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+.sc-net.pos strong { color: var(--pos); } .sc-net.neg strong { color: var(--neg); }
 .card .grow { flex: 1; }
 .note { padding: 9px 13px; border-radius: 10px; margin: 8px 0; background: linear-gradient(180deg, rgba(225,246,255,.95), rgba(204,236,252,.9)); border: 1px solid rgba(110,185,235,.55); }
 .note.warn { background: linear-gradient(180deg, #fff8ec, #ffe8c4); border-color: #f1b45c; }
@@ -243,13 +288,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     <section data-section="sites" hidden>
       <div class="window"><header class="titlebar"><span class="orb"></span><h2>My sites</h2><span class="extra" id="sites-saved"></span></header>
         <div class="pane">
-          <p class="muted">Mark each bookmaker you've joined, and keep its money up to date. Changes save automatically.</p>
+          <p class="muted">Tap <strong>Joined</strong> when you sign up, then keep the money boxes up to date. Everything saves by itself.</p>
           <p class="note small" id="sites-login" hidden>Log in on the Home tab to track your sites.</p>
-          <div class="scroll"><table>
-            <thead><tr><th>Site</th><th>Status</th><th class="num">Deposited £</th><th class="num">Withdrawn £</th><th class="num">Balance now £</th><th></th></tr></thead>
-            <tbody id="sites-body"></tbody>
-          </table></div>
+          <div class="tiles" id="sites-tiles"></div>
         </div>
+      </div>
+      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Bookmakers</h2><span class="extra" id="books-count"></span></header>
+        <div class="pane"><div class="site-grid" id="books-grid"></div>
+          <p class="small muted">Links open each bookmaker's official site. Check the address bar shows their real domain before you log in or deposit.</p></div>
+      </div>
+      <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Exchanges</h2><span class="extra">where you lay</span></header>
+        <div class="pane"><div class="site-grid" id="ex-grid"></div></div>
       </div>
     </section>
 
@@ -538,37 +587,66 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
   function setMoney(id, p) { var n = $(id); n.textContent = money(p); n.className = "big " + (p < 0 ? "neg" : p > 0 ? "pos" : ""); }
 
+  var EXCHANGES = { betfair: 1, smarkets: 1, matchbook: 1 };
+  var STATUS_HINT = { none: "No account yet", joined: "Account open", gubbed: "Restricted: take your money out", closed: "Account closed" };
   function renderSites() {
-    var body = $("sites-body"); body.textContent = "";
+    // Don't rebuild while someone is typing in a money box.
+    var a = document.activeElement;
+    if (a && a.closest && a.closest(".site-grid") && a.tagName === "INPUT") return;
     var editable = !!me && !!db && canWrite;
+    var books = $("books-grid"), ex = $("ex-grid"); books.textContent = ""; ex.textContent = "";
     var keys = SITES.map(function (s) { return s[0]; });
     if (me) Object.keys(me.sites).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    var joinedBooks = 0, nBooks = 0;
     keys.forEach(function (k) {
       var info = (me && me.sites[k]) || { status: "none", deposited: 0, withdrawn: 0, balance: 0 };
-      var site = SITES.filter(function (s) { return s[0] === k; })[0];
-      var sel = el("select", { "aria-label": "Status for " + (SITE_NAME[k] || k) });
-      Object.keys(STATUS).forEach(function (v) { var o = el("option", { value: v, text: STATUS[v] }); if (v === info.status) o.selected = true; sel.appendChild(o); });
-      sel.disabled = !editable;
-      sel.addEventListener("change", function () { setSite(k, "status", sel.value); });
-      function moneyCell(field) {
-        var inp = el("input", { cls: "money", inputmode: "decimal", "aria-label": field + " for " + (SITE_NAME[k] || k), value: moneyIn(info[field]) });
+      var site = SITES.filter(function (s) { return s[0] === k; })[0], name = SITE_NAME[k] || k, isEx = !!EXCHANGES[k];
+      if (!isEx) { nBooks++; if (info.status !== "none") joinedBooks++; }
+
+      var seg = el("div", { cls: "seg", role: "group", "aria-label": "Account status for " + name });
+      Object.keys(STATUS).forEach(function (v) {
+        var b = el("button", { type: "button", cls: "s-" + v, "aria-pressed": String(v === info.status), text: v === "none" ? "Not yet" : STATUS[v] });
+        b.disabled = !editable;
+        b.addEventListener("click", function () { setSite(k, "status", v); });
+        seg.appendChild(b);
+      });
+
+      function moneyBox(field, label) {
+        var inp = el("input", { inputmode: "decimal", placeholder: "0.00", "aria-label": label + " at " + name, value: moneyIn(info[field]) });
         inp.disabled = !editable;
         inp.addEventListener("change", function () {
           var v = parsePennies(inp.value, false);
           if (v === null) { inp.value = moneyIn(info[field]); toast("Amounts are pounds and pence, like 25 or 12.50."); return; }
-          setSite(k, field, v);
+          inp.blur(); setSite(k, field, v);
         });
-        return el("td", { cls: "num" }, [inp]);
+        return el("label", null, [el("span", { text: label }), el("span", { cls: "cur" }, [document.createTextNode("£"), inp])]);
       }
-      var pill = info.status === "joined" ? "pill ok" : info.status === "none" ? "" : "pill warn";
-      var tr = el("tr", null, [
-        el("td", null, [el("strong", { text: SITE_NAME[k] || k })]),
-        el("td", null, [sel, pill ? el("span", { cls: pill, text: " " + STATUS[info.status] }) : null]),
-        moneyCell("deposited"), moneyCell("withdrawn"), moneyCell("balance"),
-        el("td", null, [site ? link(site[2], "Visit ↗", "btn green small") : null])
+
+      var net = info.withdrawn + info.balance - info.deposited;
+      var card = el("div", { cls: "site-card s-" + info.status + (isEx ? " ex" : "") }, [
+        el("div", { cls: "sc-head" }, [
+          el("span", { cls: "sc-orb", "aria-hidden": "true", text: name.replace(/[^A-Za-z0-9]/g, "").slice(0, 1).toUpperCase() }),
+          el("span", { cls: "sc-name" }, [el("strong", { text: name }), el("small", { text: STATUS_HINT[info.status] })]),
+          site ? link(site[2], "Visit ↗", "btn small" + (isEx ? " green" : "")) : null
+        ]),
+        seg,
+        info.status === "none" ? null : el("div", { cls: "money3" }, [moneyBox("deposited", "Deposited"), moneyBox("withdrawn", "Withdrawn"), moneyBox("balance", "Balance")]),
+        info.status === "none" || !(info.deposited || info.withdrawn || info.balance) ? null :
+          el("div", { cls: "sc-net " + (net < 0 ? "neg" : net > 0 ? "pos" : "") }, [el("span", { text: net < 0 ? "Down " : net > 0 ? "Up " : "Even " }), el("strong", { text: money(Math.abs(net)) })])
       ]);
-      body.appendChild(tr);
+      (isEx ? ex : books).appendChild(card);
     });
+    $("books-count").textContent = me ? joinedBooks + " of " + nBooks + " joined" : nBooks + " sites";
+    var tiles = $("sites-tiles"); tiles.textContent = "";
+    if (me) {
+      var t = stats(me);
+      [["Sites joined", String(t.joined), t.gubbed + " gubbed"], ["Deposited", money(t.deposited), "across all sites"],
+       ["In accounts now", money(t.balance), money(t.withdrawn) + " withdrawn"], ["Overall", money(t.overall), "withdrawn + balances − deposited"]]
+        .forEach(function (x, i) {
+          tiles.appendChild(el("div", { cls: "tile" }, [el("div", { cls: "label", text: x[0] }),
+            el("div", { cls: "big" + (i === 3 ? (t.overall < 0 ? " neg" : t.overall > 0 ? " pos" : "") : ""), text: x[1] }), el("div", { cls: "sub", text: x[2] })]));
+        });
+    }
   }
   function setSite(k, field, value) {
     if (!me) return;
