@@ -204,6 +204,9 @@ ol.steps li span { display: block; overflow: hidden; text-overflow: ellipsis; wh
 .t-orange { color: #7a3a00; border-color: #f09a35; background: linear-gradient(180deg, #fff2e2 0%, #ffcb8a 50%, #ffb560 51%, #ffd9a8 100%); }
 .t-red { color: #fff; text-shadow: 0 1px 1px rgba(80,0,0,.5); border-color: #b3261a; background: linear-gradient(180deg, #ff8a7a 0%, #e0402e 50%, #c9301f 51%, #ec5a48 100%); }
 tr.tier-row td:first-child { box-shadow: inset 4px 0 0 var(--tier-c, transparent); }
+tr.alt-row td { background: rgba(240,248,255,.7) !important; font-size: .92em; }
+td.alt-gap { text-align: right; color: var(--ink-soft); font-style: italic; }
+.more-btn { margin-top: 5px; }
 .tier-key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 2px; font-size: .82rem; color: var(--ink-soft); }
 .tile .big .tier { font-size: 1.15rem; padding: 3px 14px 3px 10px; }
 
@@ -1634,15 +1637,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     var r = calc(mode, scaled(stakeText), scaled(p.back_odds), scaled(p.lay_odds), scaled(prefs().comm));
     return r.err ? null : r;
   }
-  function bestAt(data, site, mode, stakeText, minOdds) {
-    var best = null;
+  function topAt(data, site, mode, stakeText, minOdds, n) {  // best few, one per selection, highest rating first
+    var all = [], seen = {};
     rowsAt(data, site).forEach(function (p) {
       if (minOdds && Number(p.back_odds) < Number(minOdds)) return;
-      var r = rateRow(p, mode, stakeText); if (!r) return;
-      if (!best || Number(r.rating) > Number(best.r.rating)) best = { p: p, r: r };
+      var r = rateRow(p, mode, stakeText); if (r) all.push({ p: p, r: r });
     });
-    return best;
+    all.sort(function (a, b) { return Number(b.r.rating) - Number(a.r.rating); });
+    return all.filter(function (x) { var k = x.p.event + "|" + x.p.selection; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, n || 1);
   }
+  function bestAt(data, site, mode, stakeText, minOdds) { return topAt(data, site, mode, stakeText, minOdds, 1)[0] || null; }
+  var MORE_OPTIONS = 8, EXPANDED = {};
   function nextBets(data) {
     var skip = skippedSites(), out = [];
     (me ? me.offers : []).forEach(function (o) {
@@ -1651,12 +1656,12 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         var fb = o.freeBets.filter(function (f) { return !f.used; }).sort(function (a2, b2) { return (a2.expires || "9").localeCompare(b2.expires || "9"); })[0];
         if (!fb) return;
         var amt = penceText(fb.amount), exp = daysLeftText(fb.expires);
-        var best = fb.kind === "builder" || NOT_IN_FEED[o.site] ? null : bestAt(data, o.site, "snr", amt, null);
-        out.push({ kind: "free", site: o.site, title: money(fb.amount) + " free bet, " + exp.t, stake: amt, best: best, noFeed: !!NOT_IN_FEED[o.site],
-          ctx: betCtx(o, "free", best, amt, fb), run: o });
+        var ftop = fb.kind === "builder" || NOT_IN_FEED[o.site] ? [] : topAt(data, o.site, "snr", amt, null, MORE_OPTIONS), best = ftop[0] || null;
+        out.push({ kind: "free", site: o.site, title: money(fb.amount) + " free bet, " + exp.t, stake: amt, best: best, top: ftop, noFeed: !!NOT_IN_FEED[o.site],
+          ctx: betCtx(o, "free", best, amt, fb), run: o, fb: fb, key: o.id + ":" + fb.id });
       } else if (o.stage === "qualify") {
-        var st = penceText(o.stake), qb = NOT_IN_FEED[o.site] ? null : bestAt(data, o.site, "qualifying", st, o.minOdds);
-        out.push({ kind: "qual", site: o.site, title: o.title, stake: st, minOdds: o.minOdds, best: qb, noFeed: !!NOT_IN_FEED[o.site], ctx: betCtx(o, "qual", qb, st), run: o });
+        var st = penceText(o.stake), qtop = NOT_IN_FEED[o.site] ? [] : topAt(data, o.site, "qualifying", st, o.minOdds, MORE_OPTIONS), qb = qtop[0] || null;
+        out.push({ kind: "qual", site: o.site, title: o.title, stake: st, minOdds: o.minOdds, best: qb, top: qtop, noFeed: !!NOT_IN_FEED[o.site], ctx: betCtx(o, "qual", qb, st), run: o, key: o.id });
       } else if (o.stage === "signup") {
         out.push({ kind: "signup", site: o.site, title: o.title, run: o });
       }
@@ -1665,8 +1670,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       var site = siteKeyFor(o);
       if (usedBy(o) || startedAt(site) || (site && skip[site])) return;
       var stake = o.stake && /^\d+(\.\d+)?$/.test(o.stake) ? o.stake : "10";
+      var ntop = site && !NOT_IN_FEED[site] ? topAt(data, site, "qualifying", stake, o.min_odds, MORE_OPTIONS) : [];
       out.push({ kind: "new", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds, offer: o,
-        best: site && !NOT_IN_FEED[site] ? bestAt(data, site, "qualifying", stake, o.min_odds) : null, noFeed: !site || !!NOT_IN_FEED[site] });
+        best: ntop[0] || null, top: ntop, noFeed: !site || !!NOT_IN_FEED[site], key: "new:" + (site || o.bookmaker) + ":" + o.title });
     });
     var order = { free: 0, qual: 1, signup: 2, "new": 3 };
     var rank = function (a2) { return order[a2.kind] * 1000 - (a2.best ? Number(a2.best.r.rating) : -500); };
@@ -1717,19 +1723,36 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
             : "Not in the price feed (it covers 18 bookmakers). Use the Calculator with prices from their site." }), action]));
         return;
       }
-      var p = b.p, k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
-      body.appendChild(el("tr", tr ? { cls: "tier-row", style: "--tier-c:" + tr.c } : null, [
-        step, bk,
-        el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
-        el("td", { cls: "wrap" }, [el("strong", { text: String(p.selection || "") }), el("div", { cls: "small muted", text: p.event })]),
-        el("td", { cls: "num", text: String(p.back_odds) }),
-        el("td", { cls: "num", text: String(p.lay_odds) }),
-        el("td", { cls: "num", text: money(b.r.lay) }),
-        el("td", { cls: "num" }, [tierBadge(b.r.rating, free, false),
-          flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null]),
-        action
-      ]));
+      var more = (a.top || []).slice(1);
+      if (more.length) {
+        var open = !!EXPANDED[a.key];
+        var tg = el("button", { type: "button", cls: "btn ghost small more-btn", text: open ? "Hide other matches" : "+ " + more.length + " more match" + (more.length === 1 ? "" : "es") });
+        tg.addEventListener("click", function () { EXPANDED[a.key] = !EXPANDED[a.key]; renderPicks(LAST_PICKS); });
+        step.appendChild(el("div", null, [tg]));
+      }
+      body.appendChild(betRow(b, free, [step, bk], action, false));
+      if (more.length && EXPANDED[a.key]) more.forEach(function (alt) {
+        var act = el("td");
+        if (a.run && (a.kind === "free" || a.kind === "qual")) {
+          var ab = el("button", { type: "button", cls: "btn small green", text: "Bet this" });
+          ab.addEventListener("click", function () { openCalc(betCtx(a.run, a.kind, alt, a.stake, a.fb)); }); act.appendChild(ab);
+        }
+        body.appendChild(betRow(alt, free, [el("td", { cls: "alt-gap", colspan: "2", text: "or" })], act, true));
+      });
     });
+  }
+  function betRow(b, free, lead, action, alt) {
+    var p = b.p, k = new Date(p.kickoff), tr = tierFor(b.r.rating, free), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
+    var attrs = { cls: "tier-row" + (alt ? " alt-row" : ""), style: tr ? "--tier-c:" + tr.c : "" };
+    return el("tr", attrs, lead.concat([
+      el("td", { text: k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) }),
+      el("td", { cls: "wrap" }, [el("strong", { text: String(p.selection || "") }), el("div", { cls: "small muted", text: p.event })]),
+      el("td", { cls: "num", text: String(p.back_odds) }),
+      el("td", { cls: "num", text: String(p.lay_odds) }),
+      el("td", { cls: "num", text: money(b.r.lay) }),
+      el("td", { cls: "num" }, [tierBadge(b.r.rating, free, false),
+        flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null]),
+      action]));
   }
   window.__mbcPicks = renderPicks;  // for one-off checks
   function refresh() {
