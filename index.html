@@ -233,12 +233,10 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   <nav class="tabs" aria-label="Sections">
     <a href="#home" data-view="home">Home</a>
     <a href="#sites" data-view="sites">My sites</a>
-    <a href="#offers" data-view="offers">My offers</a>
-    <a href="#everyone" data-view="everyone">Everyone</a>
-    <a href="#new" data-view="new">New offers</a>
+    <a href="#offers" data-view="offers">Offers</a>
     <a href="#calc" data-view="calc">Calculator</a>
     <a href="#guide" data-view="guide">Guide</a>
-    <a href="#music" data-view="music">Music ♪</a>
+    <a href="#settings" data-view="settings">Settings</a>
   </nav>
 
   <main>
@@ -280,7 +278,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         </div>
       </div>
       <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Best new offers</h2><span class="extra" id="new-date"></span></header>
-        <div class="pane"><div class="cards" id="home-new"></div><p class="small muted"><a href="#new">All new offers</a> · always check the terms on the bookmaker's own site.</p></div>
+        <div class="pane"><div class="cards" id="home-new"></div><p class="small muted"><a href="#offers">All new offers</a> · always check the terms on the bookmaker's own site.</p></div>
       </div>
     </section>
 
@@ -330,8 +328,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     </section>
 
     <!-- EVERYONE -->
-    <section data-section="everyone" hidden>
-      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Everyone</h2><span class="extra" id="club-count"></span></header>
+    <section data-section="settings" hidden>
+      <div class="window"><header class="titlebar"><span class="orb"></span><h2>Leaderboard</h2><span class="extra" id="club-count"></span></header>
         <div class="pane">
           <div class="scroll"><table>
             <thead><tr><th>#</th><th>Player</th><th class="num">Sites joined</th><th class="num">Offers done</th><th class="num">Offer profit</th><th class="num">Overall result</th><th class="num">In accounts</th></tr></thead>
@@ -343,7 +341,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     </section>
 
     <!-- NEW OFFERS -->
-    <section data-section="new" hidden>
+    <section data-section="offers" hidden>
       <div class="window"><header class="titlebar green"><span class="orb"></span><h2>New sign-up offers</h2><span class="extra" id="new-date2"></span></header>
         <div class="pane">
           <p class="note warn small">Found by an AI search of public web pages. Terms change, so check each offer on the bookmaker's own site before depositing. One account per person, in your own name, with your own debit card.</p>
@@ -410,7 +408,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       </div>
     </section>
     <!-- MUSIC -->
-    <section data-section="music" hidden>
+    <section data-section="settings" hidden>
       <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Music</h2></header>
         <div class="pane">
           <p class="muted">Pick a song and it plays here, then carries on through the rest on a loop. Switch tabs on this site and it keeps playing.</p>
@@ -763,7 +761,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
 
   // ---------------------------------------------------------------- views
-  var VIEWS = ["home", "sites", "offers", "everyone", "new", "calc", "guide", "music"];
+  var VIEWS = ["home", "sites", "offers", "calc", "guide", "settings"];
+  var OLD_VIEWS = { "new": "offers", everyone: "settings", music: "settings" };  // old links still work
   var SONGS = [["b12dBv7EDjU", "Lease (extended)", "Takeshi Abo"], ["oTu4WcpB9Iw", "Mii Maker music", "Wii U"],
    ["DP3rDP02lE0", "Aquatic Ambience", "scizzie"], ["ynfoP5bPEIc", "Lotus Waters (remake)", "sam"]];
   function playFrom(i, autoplay) {
@@ -778,7 +777,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   });
   playFrom(0, false);
   function show() {
-    var v = (location.hash || "").replace("#", ""); if (VIEWS.indexOf(v) < 0) v = "home";
+    var v = (location.hash || "").replace("#", ""); v = OLD_VIEWS[v] || v; if (VIEWS.indexOf(v) < 0) v = "home";
     Array.prototype.forEach.call(document.querySelectorAll("[data-section]"), function (s) { s.hidden = s.getAttribute("data-section") !== v; });
     Array.prototype.forEach.call(document.querySelectorAll("nav.tabs a"), function (a) {
       if (a.getAttribute("data-view") === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
