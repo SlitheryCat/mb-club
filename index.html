@@ -556,7 +556,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           <p class="err" id="c-err" hidden></p>
           <div class="tiles" id="c-out"></div>
           <div class="note small" id="c-check" hidden></div>
-          <p class="small muted">Commission as a fraction: Betfair's default package is 0.05 (5%), its Basic package 0.02.</p>
+          <p class="small muted">Commission as a fraction, e.g. 0.05 for 5% or 0.02 for 2%. Lower commission means better ratings, so set yours to match your exchange account under Settings.</p>
         </div>
       </div>
     </section>
@@ -1335,11 +1335,13 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   window.__mbcCalc = calc; window.__mbcScaled = scaled;  // for one-off checks
   // Rating tiers. Qualifying bets cost a little (100% = break even); free bets keep a share of their value.
   var TIERS = [
+    // Qualifying: losing under 50p per £10 (95%) to unlock a free bet is good value; under 35p is great.
+    // Free bets (stake not returned): keeping 75%+ of the free bet is good, 80%+ great.
     { cls: "t-diamond", name: "Diamond", c: "#5cc6f0", q: 98, f: 85, gem: "◆" },
-    { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 97, f: 80 },
-    { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 96, f: 77 },
-    { cls: "t-yellow", name: "OK", c: "#f0cc2a", q: 95, f: 74 },
-    { cls: "t-orange", name: "Poor", c: "#f39a35", q: 93, f: 70 },
+    { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 96.5, f: 80 },
+    { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 95, f: 75 },
+    { cls: "t-yellow", name: "OK", c: "#f0cc2a", q: 93.5, f: 70 },
+    { cls: "t-orange", name: "Poor", c: "#f39a35", q: 92, f: 65 },
     { cls: "t-red", name: "Avoid", c: "#d9382a", q: -Infinity, f: -Infinity }
   ];
   function tierFor(rating, freeBet) {
