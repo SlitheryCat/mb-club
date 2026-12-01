@@ -270,9 +270,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         <div class="pane">
           <div id="login-box">
             <h1>Who's playing?</h1>
-            <p class="muted">Members are Luke and Kaleb. No password: either of you can open the other's stats.</p>
+            <p class="muted">Type your username to see your stats.</p>
             <form class="login" id="login-form">
-              <input id="login-name" maxlength="20" placeholder="Luke or Kaleb" autocomplete="username" aria-label="Username">
+              <input id="login-name" maxlength="20" placeholder="Username" autocomplete="username" aria-label="Username">
               <button class="btn green" type="submit">Log in</button>
             </form>
             <p class="err small" id="login-err" hidden></p>
@@ -295,7 +295,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       </div>
       <div class="window"><header class="titlebar"><span class="orb"></span><h2>Best bets to match right now</h2><span class="extra" id="picks-age"></span></header>
         <div class="pane">
-          <p class="small muted">From Luke's scanner: the closest back and lay prices it found. Higher rating means a cheaper qualifying bet (100% = break even).</p>
+          <p class="small muted">From the club's scanner: the closest back and lay prices it found. Higher rating means a cheaper qualifying bet (100% = break even).</p>
           <div class="note warn small" id="picks-stale" hidden></div>
           <div class="scroll" id="picks-wrap" hidden><table>
             <thead><tr><th>Kick-off</th><th>Match</th><th>Back</th><th>Bookmaker</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay £10 with</th><th class="num">Rating</th></tr></thead>
@@ -520,7 +520,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     ["matchbook", "Matchbook", "https://www.matchbook.com/"]
   ];
   var SITE_NAME = {}; SITES.forEach(function (s) { SITE_NAME[s[0]] = s[1]; });
-  var ALLOWED = { luke: "Luke", kaleb: "Kaleb" };  // the only club members
+  // Members, stored only as hashes so the page never names them. The database's own rules
+  // decide who can save; this just turns away unknown names at the login box.
+  var MEMBER_HASHES = { "91ad2d0b4e88b36fc1a69b34ef9ee2ae0a0b7b15d538ffa7405937d4130d25c5": 1, "cf5bd015d7c87dfccf37814a3588166a00461b5deec0b27716bbc949a5889156": 1 };
+  function isMember(key) {
+    if (!/^[a-z0-9_-]{2,20}$/.test(key)) return Promise.resolve(false);
+    if (!window.crypto || !crypto.subtle) return Promise.resolve(!!players[key]);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode("mbc-club:" + key)).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      return !!MEMBER_HASHES[hex];
+    }, function () { return !!players[key]; });
+  }
   var STATUS = { none: "Not joined", joined: "Joined", gubbed: "Gubbed", closed: "Closed" };
   var NEW = { generated: null, offers: [] };
   try { NEW = JSON.parse(document.getElementById("new-offers-data").textContent); } catch (e) { /* keep empty */ }
@@ -631,10 +641,15 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
 
   // ---------------------------------------------------------------- login
   function login(raw) {
-    var name = String(raw || "").trim(), key = normName(name), err = $("login-err");
+    var key = normName(raw), err = $("login-err");
     err.hidden = true;
-    if (!ALLOWED[key]) { err.textContent = "That username isn't in the club. Use Luke or Kaleb."; err.hidden = false; return; }
-    name = ALLOWED[key];
+    isMember(key).then(function (ok) {
+      if (!ok) { err.textContent = "That username isn't recognised."; err.hidden = false; return; }
+      finishLogin(key);
+    });
+  }
+  function finishLogin(key) {
+    var name = key.charAt(0).toUpperCase() + key.slice(1);
     meKey = key;
     me = players[key] ? clean(players[key]) : blank(name);
     store("mbc-user", key);
@@ -849,10 +864,12 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
 
   function renderClub() {
-    var rows = Object.keys(players).map(function (k) { var p = clean(players[k]); return { key: k, p: p, t: stats(p) }; })
+    // Members only: visitors who aren't logged in don't see who's in the club.
+    var rows = !me ? [] : Object.keys(players).map(function (k) { var p = clean(players[k]); return { key: k, p: p, t: stats(p) }; })
       .sort(function (a, b) { return b.t.overall - a.t.overall || b.t.profit - a.t.profit; });
     var body = $("club-body"); body.textContent = "";
     $("club-empty").hidden = rows.length > 0;
+    $("club-empty").textContent = me ? "Nobody has logged in yet." : "Log in on the Home tab to see the leaderboard.";
     $("club-count").textContent = rows.length + " player" + (rows.length === 1 ? "" : "s");
     var tot = { profit: 0, overall: 0, joined: 0, done: 0 };
     rows.forEach(function (r, i) {
@@ -1128,7 +1145,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
 
   // ---------------------------------------------------------------- shared store
   // Supabase project (fill in from Project Settings > API). The publishable key is meant to be public;
-  // the database's row rules only let the "luke" and "kaleb" rows be written.
+  // the database's row rules only let club members' rows be written.
   function offline(msg) {
     $("sync-state").textContent = "Offline"; db = null; render();
     var n = $("db-note"); n.textContent = msg; n.hidden = false;
@@ -1147,7 +1164,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     $("picks-age").textContent = when ? "updated " + ago(when) : "";
     var stale = $("picks-stale"), mins = when ? (Date.now() - new Date(when).getTime()) / 60000 : Infinity;
     stale.hidden = !(picks.length && mins > 30);
-    stale.textContent = "These are from " + ago(when) + ", so Luke's scanner probably isn't running. Prices will have moved: check them before using any of these.";
+    stale.textContent = "These are from " + ago(when) + ", so the scanner probably isn't running. Prices will have moved: check them before using any of these.";
     $("picks-wrap").hidden = !picks.length; $("picks-empty").hidden = !!picks.length;
     var body = $("picks-body"); body.textContent = "";
     picks.forEach(function (p) {
@@ -1178,12 +1195,12 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       if (o && Array.isArray(o.offers) && j !== serverOffersJson) { serverOffersJson = j; SERVER_OFFERS = o; renderNew(); }
     }, function () {});
     api("players?select=key,data").then(function (r) { return r.json(); }).then(function (rows) {
-      var next = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && ALLOWED[row.key] && row.data && typeof row.data === "object") next[row.key] = row.data; });
+      var next = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && typeof row.key === "string" && row.data && typeof row.data === "object") next[row.key] = row.data; });
       players = next; loaded = true; $("sync-state").textContent = "Live"; $("db-note").hidden = true;
       var busy = Date.now() - lastEdit < 15000 || pendingBubbles;
       if (meKey && players[meKey] && !busy) me = clean(players[meKey]);
       if (meKey && !players[meKey] && me) players[meKey] = me;
-      if (!me) { var saved = load("mbc-user"); if (saved && ALLOWED[saved]) { meKey = saved; me = players[saved] ? clean(players[saved]) : blank(ALLOWED[saved]); } }
+      if (!me) { var saved = load("mbc-user"); if (saved && players[saved]) { meKey = saved; me = clean(players[saved]); } }
       render();
     }).catch(function () { $("sync-state").textContent = "Can't reach shared stats"; });
   }
