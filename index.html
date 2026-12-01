@@ -369,7 +369,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       <div class="grid2">
         <div class="window"><header class="titlebar"><span class="orb"></span><h2>Your settings</h2><span class="extra" id="prefs-saved"></span></header>
           <div class="pane">
-            <p class="note small" id="prefs-login" hidden>Log in on the Home tab to change these. They follow you to any device.</p>
+            <p class="note small" id="prefs-login" hidden>Log in on the Home tab to change these. Each person has their own, on any device.</p>
+            <p class="small muted" id="prefs-who" hidden></p>
             <form class="form prefs" id="prefs-form">
               <h3 class="wide">Calculator</h3>
               <label>Default commission<select id="pf-comm">
@@ -382,6 +383,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
               <h3 class="wide">Privacy</h3>
               <label class="check wide"><input type="checkbox" id="pf-hidemoney"> Blur money amounts (hover or tap one to see it)</label>
               <label class="check wide"><input type="checkbox" id="pf-hideboard"> Hide me from the leaderboard</label>
+              <h3 class="wide">Bubbles</h3>
+              <label>Bubbles<select id="pf-bubbles"><option value="off">Off</option><option value="few">A few</option><option value="normal">Normal</option><option value="lots">Lots</option></select></label>
+              <label class="check"><input type="checkbox" id="pf-sound"> Pop sound</label>
               <h3 class="wide">Start page</h3>
               <label>Open the site on<select id="pf-start"><option value="home">Home</option><option value="sites">My sites</option><option value="offers">Offers</option><option value="journal">Journal</option><option value="calc">Calculator</option></select></label>
             </form>
@@ -389,12 +393,10 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         </div>
         <div class="window"><header class="titlebar green"><span class="orb"></span><h2>This device</h2></header>
           <div class="pane">
-            <p class="small muted">Saved in this browser only.</p>
             <form class="form prefs" id="device-form">
-              <label>Bubbles<select id="dv-bubbles"><option value="off">Off</option><option value="few">A few</option><option value="normal">Normal</option><option value="lots">Lots</option></select></label>
-              <label class="check wide"><input type="checkbox" id="dv-sound"> Pop sound</label>
-              <label class="check wide"><input type="checkbox" id="dv-remember"> Stay logged in on this device</label>
+              <label class="check wide"><input type="checkbox" id="dv-remember"> Stay logged in on this browser</label>
             </form>
+            <p class="small muted">Untick on a shared or borrowed computer: you'll need to type your username next time.</p>
             <h3>Your data</h3>
             <p class="small muted">A copy of your sites, offers, journal and settings as a file, to keep as a backup.</p>
             <button type="button" class="btn small" id="export-btn">Download my data</button>
@@ -635,8 +637,9 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   var db = null, canWrite = true, players = {}, meKey = null, me = null, writing = Promise.resolve(), pendingBubbles = 0, loaded = false;
 
   function blank(name) { return { name: name, created: new Date().toISOString(), sites: {}, offers: [], journal: [], bubbles: 0, prefs: {} }; }
-  var DEFAULT_PREFS = { comm: "0.05", stake: 1000, mugDays: 14, mugOffers: 3, hideMoney: false, hideBoard: false, start: "home" };
-  var PREF_CHOICES = { comm: ["0.02", "0.05", "0.03", "0"], mugDays: [7, 10, 14, 21, 30], mugOffers: [2, 3, 4, 5], start: ["home", "sites", "offers", "journal", "calc"] };
+  var DEFAULT_PREFS = { comm: "0.05", stake: 1000, mugDays: 14, mugOffers: 3, hideMoney: false, hideBoard: false, start: "home", bubbles: "normal", sound: true };
+  var PREF_CHOICES = { comm: ["0.02", "0.05", "0.03", "0"], mugDays: [7, 10, 14, 21, 30], mugOffers: [2, 3, 4, 5], start: ["home", "sites", "offers", "journal", "calc"],
+    bubbles: ["off", "few", "normal", "lots"] };
   function cleanPrefs(x) {
     x = x && typeof x === "object" ? x : {}; var out = {};
     if (PREF_CHOICES.comm.indexOf(x.comm) >= 0) out.comm = x.comm;
@@ -646,6 +649,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     if (typeof x.hideMoney === "boolean") out.hideMoney = x.hideMoney;
     if (typeof x.hideBoard === "boolean") out.hideBoard = x.hideBoard;
     if (PREF_CHOICES.start.indexOf(x.start) >= 0) out.start = x.start;
+    if (PREF_CHOICES.bubbles.indexOf(x.bubbles) >= 0) out.bubbles = x.bubbles;
+    if (typeof x.sound === "boolean") out.sound = x.sound;
     return out;
   }
   function prefs(p) { p = p === undefined ? me : p; return Object.assign({}, DEFAULT_PREFS, p && p.prefs ? cleanPrefs(p.prefs) : {}); }
@@ -720,7 +725,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     if (!players[key] && db && canWrite) { players[key] = me; save(); toast("Welcome, " + name + "! Your stats start here."); }
     applyCalcDefaults(); render(); applyStartPage();
   }
-  function logout() { flushBubbles(); meKey = null; me = null; store("mbc-user", null); document.body.classList.remove("hide-money"); render(); }
+  function logout() { flushBubbles(); meKey = null; me = null; store("mbc-user", null); startApplied = false; applyCalcDefaults(); render(); }
 
   // ---------------------------------------------------------------- render
   function render() {
@@ -1060,24 +1065,23 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
 
   // ---------------------------------------------------------------- settings
-  var DEVICE = { bubbles: "normal", sound: true, remember: true };
-  try { var dv = JSON.parse(load("mbc-device") || "{}");
-    if (["off", "few", "normal", "lots"].indexOf(dv.bubbles) >= 0) DEVICE.bubbles = dv.bubbles;
-    if (typeof dv.sound === "boolean") DEVICE.sound = dv.sound;
-    if (typeof dv.remember === "boolean") DEVICE.remember = dv.remember;
-  } catch (e) { /* defaults */ }
+  var DEVICE = { remember: true };
+  try { var dv = JSON.parse(load("mbc-device") || "{}"); if (typeof dv.remember === "boolean") DEVICE.remember = dv.remember; } catch (e) { /* defaults */ }
   function saveDevice() { store("mbc-device", JSON.stringify(DEVICE)); }
   function rememberUser(key) { store("mbc-user", key && DEVICE.remember ? key : null); }
 
   function renderPrefs() {
     var pf = prefs(), editable = !!me && !!db && canWrite;
     document.body.classList.toggle("hide-money", !!me && pf.hideMoney);
+    if (window.__mbcBubbles) window.__mbcBubbles(pf.bubbles);
     $("prefs-login").hidden = !!me;
+    $("prefs-who").hidden = !me; $("prefs-who").textContent = me ? "Settings for " + me.name + ". Each person has their own, on any device." : "";
     Array.prototype.forEach.call($("prefs-form").elements, function (x) { x.disabled = !editable; });
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#prefs-form")) return;
     $("pf-comm").value = pf.comm; $("pf-stake").value = moneyIn(pf.stake);
     $("pf-mugdays").value = String(pf.mugDays); $("pf-mugoffers").value = String(pf.mugOffers);
     $("pf-hidemoney").checked = pf.hideMoney; $("pf-hideboard").checked = pf.hideBoard; $("pf-start").value = pf.start;
+    $("pf-bubbles").value = pf.bubbles; $("pf-sound").checked = pf.sound;
   }
   function applyCalcDefaults() {
     var pf = prefs();
@@ -1097,6 +1101,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   $("pf-hidemoney").addEventListener("change", function () { setPref("hideMoney", this.checked); });
   $("pf-hideboard").addEventListener("change", function () { setPref("hideBoard", this.checked); });
   $("pf-start").addEventListener("change", function () { setPref("start", this.value); });
+  $("pf-bubbles").addEventListener("change", function () { setPref("bubbles", this.value); });
+  $("pf-sound").addEventListener("change", function () { setPref("sound", this.checked); });
   $("pf-stake").addEventListener("change", function () {
     var v = parsePennies(this.value, false);
     if (!v) { this.value = moneyIn(prefs().stake); toast("Stake is pounds and pence, like 10 or 25."); return; }
@@ -1104,9 +1110,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   });
   $("prefs-form").addEventListener("submit", function (e) { e.preventDefault(); });
   $("device-form").addEventListener("submit", function (e) { e.preventDefault(); });
-  $("dv-bubbles").value = DEVICE.bubbles; $("dv-sound").checked = DEVICE.sound; $("dv-remember").checked = DEVICE.remember;
-  $("dv-bubbles").addEventListener("change", function () { DEVICE.bubbles = this.value; saveDevice(); if (window.__mbcBubbles) window.__mbcBubbles(); });
-  $("dv-sound").addEventListener("change", function () { DEVICE.sound = this.checked; saveDevice(); });
+  $("dv-remember").checked = DEVICE.remember;
   $("dv-remember").addEventListener("change", function () { DEVICE.remember = this.checked; saveDevice(); rememberUser(meKey); });
   $("export-btn").addEventListener("click", function () {
     if (!me) { toast("Log in first to download your data."); return; }
@@ -1188,7 +1192,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       return best;
     }
     function popSound() {
-      if (!DEVICE.sound) return;
+      if (!prefs().sound) return;
       try {
         var C = window.AudioContext || window.webkitAudioContext; if (!C) return; audio = audio || new C();
         var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
@@ -1234,14 +1238,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       if (hit) { e.preventDefault(); pop(hit); }
     }, true);
     // Apply the device's bubble setting now and whenever it changes. Extra bubbles just float away.
-    function setBubbles() {
-      TARGET = COUNTS[DEVICE.bubbles][narrow ? 1 : 0];
+    var current = null;
+    function setBubbles(level) {
+      level = COUNTS[level] ? level : "normal";
+      if (level === current) return;
+      current = level; TARGET = COUNTS[level][narrow ? 1 : 0];
       layer.style.display = TARGET ? "" : "none";
       if (!TARGET) { layer.textContent = ""; return; }
       for (var k = liveCount(); k < TARGET; k++) spawn(true);
     }
     window.__mbcBubbles = setBubbles;
-    setBubbles();
+    setBubbles(prefs().bubbles);
   })();
 
   // ---------------------------------------------------------------- wire up
