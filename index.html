@@ -152,6 +152,42 @@ tr.me td { font-weight: 600; }
 .card.used { opacity: .7; }
 .card .warn-text { color: var(--warn-ink); }
 
+/* offer walkthrough */
+.run-list { display: grid; gap: 14px; margin: 10px 0; }
+.run-card { border-radius: 16px; padding: 14px 16px; border: 1px solid #fff; box-shadow: inset 0 1px 0 #fff, 0 6px 16px rgba(10,80,140,.14);
+  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(234,247,255,.92)); }
+.run-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.run-head .t { flex: 1; min-width: 180px; } .run-head .t strong { font-size: 1.08rem; color: #0b4b78; } .run-head .t div { font-size: .9rem; }
+.run-head .pr { font-weight: 700; font-variant-numeric: tabular-nums; }
+ol.steps { display: flex; list-style: none; padding: 0; margin: 12px 0; counter-reset: st; gap: 4px; }
+ol.steps li { flex: 1; min-width: 0; text-align: center; font-size: .74rem; font-weight: 600; color: var(--ink-soft); position: relative; padding-top: 26px; counter-increment: st; }
+ol.steps li::before { content: counter(st); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .75rem; color: var(--ink-soft); background: linear-gradient(180deg, #fff, #dcefff); border: 1px solid #9cc8ea; }
+ol.steps li.done::before { content: "✓"; color: #fff; border-color: #2e7f12; background: radial-gradient(circle at 35% 28%, #fff 0 10%, #9be35a 35%, #3f9a1e 100%); }
+ol.steps li.now { color: var(--aqua-deep); } ol.steps li.now::before { color: #fff; border-color: #1a6aaa; background: radial-gradient(circle at 35% 28%, #fff 0 10%, #8fd8ff 35%, #1d82d2 100%);
+  box-shadow: 0 0 0 4px rgba(93,195,255,.3); }
+ol.steps li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-body { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.75); border: 1px solid rgba(140,195,232,.5); }
+.run-body ul { margin: 4px 0 8px; padding-left: 20px; } .run-body li { margin: 3px 0; }
+.run-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.match-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #f3faff; border: 1px solid #cfe6f7; margin: 6px 0; }
+.match-line .m { flex: 1; min-width: 160px; }
+.fb-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(110,170,215,.5); }
+.fb-row:last-child { border-bottom: 0; }
+.fb-amt { font-weight: 700; font-size: 1.05rem; color: #245f0c; }
+.exp-soon { color: var(--neg); font-weight: 700; } .exp-ok { color: var(--ink-soft); }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.inline-form label { display: grid; gap: 3px; font-size: .76rem; font-weight: 600; color: var(--ink-soft); }
+.fb-list { display: grid; gap: 8px; }
+.fb-item { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 9px 12px; border-radius: 12px; border: 1px solid #a6e47a;
+  background: linear-gradient(180deg, #fbfff6, #eaf9da); }
+.fb-item .t { flex: 1; min-width: 160px; }
+.calc-ctx { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #8fd84f;
+  background: linear-gradient(180deg, #fbfff6, #e4f8cf); }
+.calc-ctx > div:first-child { flex: 1; min-width: 200px; }
+.calc-ctx-btns { display: flex; gap: 8px; align-items: center; }
+.form label .hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink-soft); font-size: .72rem; }
+
 /* rating tiers: diamond > dark green > light green > yellow > orange > red */
 .tier { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border-radius: 999px; font-weight: 700; font-size: .84rem;
   font-variant-numeric: tabular-nums; white-space: nowrap; border: 1px solid; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 3px rgba(0,40,80,.2); }
@@ -319,15 +355,18 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
           <div class="note warn small" id="db-note" hidden></div>
         </div>
       </div>
+      <div class="window" id="fb-home" hidden><header class="titlebar green"><span class="orb"></span><h2>Free bets to use</h2><span class="extra" id="fb-home-total"></span></header>
+        <div class="pane"><div class="fb-list" id="fb-home-list"></div></div>
+      </div>
       <div class="window" id="mug-home" hidden><header class="titlebar amber"><span class="orb"></span><h2>Mug bet reminders</h2><span class="extra"><a href="#journal">Journal</a></span></header>
         <div class="pane"><div class="mug-list" id="mug-home-list"></div></div>
       </div>
       <div class="window"><header class="titlebar"><span class="orb"></span><h2>Your next bets</h2><span class="extra" id="picks-age"></span></header>
         <div class="pane">
-          <p class="small muted">Only bookmakers where you have something to use: <strong>free bets waiting</strong> (offers marked In progress under Offers) and <strong>sign-up offers</strong> you haven't claimed yet. For each, the best match the scanner found.</p>
+          <p class="small muted">Only bookmakers where you have something to do: <strong>free bets to use</strong>, <strong>qualifying bets</strong> for offers you've started, and <strong>new sign-up offers</strong>. For each, the best match the scanner found. Press <strong>Bet this</strong> for the lay stake.</p>
           <div class="note warn small" id="picks-stale" hidden></div>
           <div class="scroll" id="picks-wrap" hidden><table>
-            <thead><tr><th>Step</th><th>Bookmaker</th><th>Kick-off</th><th>Bet</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay stake</th><th class="num">Rating</th></tr></thead>
+            <thead><tr><th>Step</th><th>Bookmaker</th><th>Kick-off</th><th>Bet</th><th class="num">Back</th><th class="num">Lay</th><th class="num">Lay stake</th><th class="num">Rating</th><th></th></tr></thead>
             <tbody id="picks-body"></tbody></table></div>
           <div class="tier-key" id="picks-key" hidden></div>
           <div class="tier-key" id="picks-key-fb" hidden></div>
@@ -361,27 +400,26 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
 
     <!-- OFFERS -->
     <section data-section="offers" hidden>
-      <div class="grid2">
-        <div class="window"><header class="titlebar green"><span class="orb"></span><h2>Add an offer</h2></header>
-          <div class="pane">
-            <p class="note small" id="offers-login" hidden>Log in on the Home tab to record offers.</p>
+      <div class="window"><header class="titlebar"><span class="orb"></span><h2>My offers</h2><span class="extra" id="offers-total"></span></header>
+        <div class="pane">
+          <p class="note small" id="offers-login" hidden>Log in on the Home tab to start offers.</p>
+          <p class="small muted">Each offer goes step by step: sign up, qualifying bet, wait for the free bets, use them. Profit adds itself up from the bets you place.</p>
+          <div class="run-list" id="runs"></div>
+          <p class="small muted" id="offers-empty">No offers on the go. Pick one from "New sign-up offers" below and press <strong>Start this offer</strong>.</p>
+          <details class="tips" id="runs-done-box" hidden><summary id="runs-done-sum">Finished offers</summary>
+            <div class="scroll"><table><thead><tr><th>Finished</th><th>Site</th><th>Offer</th><th class="num">Profit</th><th></th></tr></thead>
+              <tbody id="offers-body"></tbody></table></div></details>
+          <details class="tips"><summary>Add an offer yourself</summary>
             <form class="form" id="offer-form">
               <label>Site<select id="of-site"></select></label>
               <label>Offer<input id="of-title" maxlength="80" placeholder="Bet £10 get £30"></label>
-              <label>Profit £<input id="of-profit" class="money" inputmode="decimal" placeholder="21.50"></label>
-              <label>Stage<select id="of-stage"><option value="progress">In progress</option><option value="done">Done</option></select></label>
-              <div><button class="btn green" type="submit" id="of-add">Add offer</button></div>
+              <label>Qualifying stake £<input id="of-stake" class="money" inputmode="decimal" placeholder="10"></label>
+              <label>Min odds<input id="of-minodds" class="money" inputmode="decimal" placeholder="2.0"></label>
+              <label>Free bets £<input id="of-free" class="money" inputmode="decimal" placeholder="30"></label>
+              <div><button class="btn green" type="submit" id="of-add">Start offer</button></div>
             </form>
             <p class="err small" id="of-err" hidden></p>
-            <p class="small muted">Profit is what the whole offer made you, qualifying loss and free bet together. Use a minus for a loss, like -0.45.</p>
-          </div>
-        </div>
-        <div class="window"><header class="titlebar"><span class="orb"></span><h2>My offers</h2><span class="extra" id="offers-total"></span></header>
-          <div class="pane"><div class="scroll"><table>
-            <thead><tr><th>Date</th><th>Site</th><th>Offer</th><th>Stage</th><th class="num">Profit</th><th></th></tr></thead>
-            <tbody id="offers-body"></tbody></table></div>
-            <p class="small muted" id="offers-empty">No offers yet.</p>
-          </div>
+          </details>
         </div>
       </div>
     </section>
@@ -501,17 +539,23 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     <section data-section="calc" hidden>
       <div class="window"><header class="titlebar"><span class="orb"></span><h2>Lay stake calculator</h2></header>
         <div class="pane">
-          <p class="muted">Use the bookmaker's odds and the Betfair lay odds as they are on the sites right now.</p>
+          <div class="calc-ctx" id="calc-ctx" hidden>
+            <div><strong id="calc-ctx-title"></strong><div class="small" id="calc-ctx-sub"></div></div>
+            <div class="calc-ctx-btns"><button type="button" class="btn green" id="calc-placed">I've placed both bets ✓</button>
+              <button type="button" class="btn ghost small" id="calc-cancel">Not now</button></div>
+          </div>
+          <p class="muted">Use the bookmaker's odds and the exchange lay odds as they are on the sites right now. Results update as you type.</p>
           <form class="form" id="calc-form">
             <label>Bet type<select id="c-mode"><option value="qualifying">Qualifying bet (your cash)</option><option value="snr">Free bet, stake not returned</option><option value="sr">Free bet, stake returned</option></select></label>
             <label>Back stake £<input id="c-stake" inputmode="decimal" value="10"></label>
             <label>Back odds<input id="c-back" inputmode="decimal" value="3.0"></label>
-            <label>Lay odds<input id="c-lay" inputmode="decimal" value="3.1"></label>
+            <label>Lay odds <span class="hint">moved? change it here</span><input id="c-lay" inputmode="decimal" value="3.1"></label>
             <label>Commission<input id="c-comm" inputmode="decimal" value="0.05"></label>
             <div><button class="btn" type="submit">Calculate</button></div>
           </form>
           <p class="err" id="c-err" hidden></p>
           <div class="tiles" id="c-out"></div>
+          <div class="note small" id="c-check" hidden></div>
           <p class="small muted">Commission as a fraction: Betfair's default package is 0.05 (5%), its Basic package 0.02.</p>
         </div>
       </div>
@@ -677,6 +721,13 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
   function prefs(p) { p = p === undefined ? me : p; return Object.assign({}, DEFAULT_PREFS, p && p.prefs ? cleanPrefs(p.prefs) : {}); }
   var KIND = { qualifying: "Qualifying", free: "Free bet", mug: "Mug bet", other: "Other" };
+  var STAGES = [["signup", "Sign up"], ["qualify", "Qualifying bet"], ["waiting", "Free bets coming"], ["free", "Use free bets"], ["done", "Done"]];
+  var STAGE_KEYS = STAGES.map(function (x) { return x[0]; });
+  var NOT_IN_FEED = { bet365: 1, midnite: 1 };  // bookmakers The Odds API doesn't carry
+  function offerProfit(p, o) {  // from the bets logged against the offer; the old typed-in figure if there are none
+    var linked = p.journal.filter(function (j) { return j.offerId === o.id && j.result !== null; });
+    return linked.length ? linked.reduce(function (s, j) { return s + j.result; }, 0) : o.profit;
+  }
   var ODDS_RE = /^\d{1,4}(\.\d{1,3})?$/;
   function clean(p) {
     var out = blank(typeof p.name === "string" ? p.name.slice(0, 20) : "player");
@@ -691,9 +742,17 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     });
     (Array.isArray(p.offers) ? p.offers : []).slice(0, 500).forEach(function (o) {
       if (!o || typeof o !== "object") return;
+      var stage = o.stage === "progress" ? "qualify" : STAGE_KEYS.indexOf(o.stage) >= 0 ? o.stage : "qualify";
+      var fbs = (Array.isArray(o.freeBets) ? o.freeBets : []).slice(0, 20).filter(function (f) { return f && typeof f === "object"; }).map(function (f) {
+        return { id: String(f.id || Math.random().toString(36).slice(2, 8)).slice(0, 12), amount: Math.min(100000, Math.max(0, Math.round(Number(f.amount) || 0))),
+          kind: f.kind === "builder" ? "builder" : "any", expires: /^\d{4}-\d{2}-\d{2}$/.test(String(f.expires)) ? f.expires : "", used: f.used === true };
+      });
+      var st = Math.round(Number(o.stake));
       out.offers.push({ id: String(o.id || Math.random().toString(36).slice(2, 10)).slice(0, 20), site: String(o.site || "").slice(0, 30),
-        title: String(o.title || "").slice(0, 80), profit: Math.round(Number(o.profit) || 0), stage: o.stage === "done" ? "done" : "progress",
-        date: typeof o.date === "string" ? o.date.slice(0, 10) : "" });
+        title: String(o.title || "").slice(0, 80), profit: Math.round(Number(o.profit) || 0), stage: stage,
+        date: typeof o.date === "string" ? o.date.slice(0, 10) : "", stake: st > 0 && st <= 1000000 ? st : 1000,
+        minOdds: ODDS_RE.test(String(o.minOdds || "")) ? String(o.minOdds) : "", freeTotal: Math.min(1000000, Math.max(0, Math.round(Number(o.freeTotal) || 0))),
+        notes: String(o.notes || "").slice(0, 160), freeBets: fbs, doneDate: typeof o.doneDate === "string" ? o.doneDate.slice(0, 10) : "" });
     });
     (Array.isArray(p.journal) ? p.journal : []).slice(0, 600).forEach(function (j) {
       if (!j || typeof j !== "object") return;
@@ -702,13 +761,13 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         date: typeof j.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : "", kind: KIND[j.kind] ? j.kind : "other",
         event: String(j.event || "").slice(0, 80), stake: Math.max(0, Math.round(Number(j.stake) || 0)),
         back: ODDS_RE.test(String(j.back || "")) ? String(j.back) : "", lay: ODDS_RE.test(String(j.lay || "")) ? String(j.lay) : "",
-        result: r === null || isNaN(r) ? null : r, note: String(j.note || "").slice(0, 140) });
+        result: r === null || isNaN(r) ? null : r, note: String(j.note || "").slice(0, 140), offerId: String(j.offerId || "").slice(0, 20) });
     });
     return out;
   }
   function stats(p) {
     var t = { profit: 0, deposited: 0, withdrawn: 0, balance: 0, joined: 0, gubbed: 0, offers: p.offers.length, done: 0 };
-    p.offers.forEach(function (o) { t.profit += o.profit; if (o.stage === "done") t.done++; });
+    p.offers.forEach(function (o) { t.profit += offerProfit(p, o); if (o.stage === "done") t.done++; });
     Object.keys(p.sites).forEach(function (k) {
       var s = p.sites[k]; t.deposited += s.deposited; t.withdrawn += s.withdrawn; t.balance += s.balance;
       if (s.status !== "none") t.joined++; if (s.status === "gubbed") t.gubbed++;
@@ -774,7 +833,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       $("t-sites").textContent = t.joined;
       $("t-gubbed").textContent = t.gubbed + " gubbed";
     }
-    renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug(); renderNew(); renderPrefs();
+    renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug(); renderNew(); renderPrefs(); renderFreeBets();
     if (LAST_PICKS) renderPicks(LAST_PICKS);
   }
   function setMoney(id, p) { var n = $(id); n.textContent = money(p); n.className = "big " + (p < 0 ? "neg" : p > 0 ? "pos" : ""); }
@@ -928,31 +987,220 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     $("jr-total").textContent = me && list.length ? list.length + " bets, " + mugs + " mug · " + money(total) : "";
   }
 
+  // ---------------------------------------------------------------- offer walkthrough
+  function siteRow(k) { return SITES.filter(function (x) { return x[0] === k; })[0] || null; }
+  function siteLabel(k) { var r = siteRow(k); return r ? r[1] : (SITE_NAME[k] || k || ""); }
+  function penceText(p) { return (p / 100).toFixed(2); }
+  function findRun(id) { return me ? me.offers.filter(function (o) { return o.id === id; })[0] : null; }
+  function daysLeftText(iso) {
+    if (!iso) return { t: "no expiry set", soon: false };
+    var d = daysBetween(londonToday(), iso);
+    return { t: d < 0 ? "expired" : d === 0 ? "expires today" : d === 1 ? "expires tomorrow" : "expires in " + d + " days", soon: d <= 1, d: d };
+  }
+  function updateRun(o, changes, msg) {
+    Object.assign(o, changes); players[meKey] = me; render(); save(); if (msg) toast(msg);
+  }
+  function startOffer(site, title, stake, minOdds, freeTotal, notes) {
+    if (!me) { toast("Log in on the Home tab first."); return; }
+    var run = { id: Math.random().toString(36).slice(2, 10), site: site, title: String(title || "Sign-up offer").slice(0, 80), profit: 0, stage: "signup",
+      date: londonToday(), stake: stake || 1000, minOdds: minOdds || "", freeTotal: freeTotal || 0, notes: String(notes || "").slice(0, 160), freeBets: [], doneDate: "" };
+    me.offers.push(run); players[meKey] = me;
+    render(); save(); location.hash = "#offers";
+    setTimeout(function () { var c = $("run-" + run.id); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
+    toast("Offer started: step 1 is signing up.");
+  }
+  function startedAt(site) { return !!(me && site && me.offers.some(function (o) { return o.site === site && o.stage !== "done"; })); }
+  function matchLine(best, free, onBet) {
+    var p = best.p, k = new Date(p.kickoff);
+    var btn = el("button", { type: "button", cls: "btn small green", text: "Bet this" }); btn.addEventListener("click", onBet);
+    return el("div", { cls: "match-line" }, [
+      el("div", { cls: "m" }, [el("strong", { text: p.selection }), el("div", { cls: "small muted", text: p.event + " · " +
+        k.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) })]),
+      el("span", { cls: "small", text: "back " + p.back_odds + " · lay " + p.lay_odds + " · lay " + money(best.r.lay) }),
+      tierBadge(best.r.rating, free, false), btn]);
+  }
+  function betCtx(o, kind, best, stakeText, fb) {
+    var label = siteLabel(o.site) + (kind === "qual" ? " qualifying bet" : " free bet " + money(fb.amount));
+    return { offerId: o.id, kind: kind, fbId: fb ? fb.id : null, site: o.site, stake: stakeText,
+      back: best ? String(best.p.back_odds) : "", lay: best ? String(best.p.lay_odds) : "",
+      event: best ? best.p.selection + " (" + best.p.event + ")" : "", label: label };
+  }
+  function runCard(o) {
+    var editable = !!me && !!db && canWrite, site = siteRow(o.site), idx = STAGE_KEYS.indexOf(o.stage), stakeText = penceText(o.stake);
+    var profit = offerProfit(me, o);
+    var head = el("div", { cls: "run-head" }, [
+      el("span", { cls: "sc-orb", "aria-hidden": "true", text: siteLabel(o.site).replace(/[^A-Za-z0-9]/g, "").slice(0, 1).toUpperCase() }),
+      el("div", { cls: "t" }, [el("strong", { text: siteLabel(o.site) }), el("div", { text: o.title })]),
+      el("span", { cls: "pr " + (profit < 0 ? "neg" : profit > 0 ? "pos" : ""), text: (profit ? money(profit) : "£0.00") + " so far" }),
+      site ? link(site[2], "Visit ↗", "btn small") : null]);
+    var steps = el("ol", { cls: "steps" }, STAGES.map(function (x, i) {
+      return el("li", { cls: i < idx ? "done" : i === idx ? "now" : "" }, [el("span", { text: x[1] })]); }));
+    var body = el("div", { cls: "run-body" }), acts = el("div", { cls: "run-actions" });
+    function btn(text, cls, fn) { var b = el("button", { type: "button", cls: "btn small " + (cls || ""), text: text }); b.disabled = !editable; b.addEventListener("click", fn); return b; }
+
+    if (o.stage === "signup") {
+      body.appendChild(el("strong", { text: "Step 1: open your account" }));
+      body.appendChild(el("ul", null, [
+        el("li", { text: "Sign up on the official site (Visit, above). One account per person, in your own name." }),
+        el("li", { text: "Deposit by debit card: other payment methods often don't count for the offer." }),
+        el("li", { text: "Opt in to the offer if the terms ask you to, and set the odds display to decimal." })]));
+      if (o.notes) body.appendChild(el("p", { cls: "small muted", text: "Terms noted: " + o.notes }));
+      acts.appendChild(btn("Account's open →", "green", function () {
+        var s = me.sites[o.site]; if (!s || s.status === "none") me.sites[o.site] = Object.assign({ deposited: 0, withdrawn: 0, balance: 0 }, s || {}, { status: "joined" });
+        updateRun(o, { stage: "qualify" }, "Next: the qualifying bet.");
+      }));
+    } else if (o.stage === "qualify") {
+      body.appendChild(el("strong", { text: "Step 2: the qualifying bet" }));
+      body.appendChild(el("p", { cls: "small", text: "Stake " + money(o.stake) + (o.minOdds ? " at odds " + o.minOdds + " or more" : "") +
+        ". Place the back bet at " + siteLabel(o.site) + " first, then lay it on the exchange straight away." }));
+      var best = LAST_PICKS && !NOT_IN_FEED[o.site] ? bestAt(LAST_PICKS, o.site, "qualifying", stakeText, o.minOdds) : null;
+      if (best) body.appendChild(matchLine(best, false, function () { openCalc(betCtx(o, "qual", best, stakeText)); }));
+      else {
+        body.appendChild(el("p", { cls: "small muted", text: NOT_IN_FEED[o.site] ? "This bookmaker isn't in the price feed: find a popular match on their site and use the calculator."
+          : "No usable price from the scanner right now: find a popular match on their site and use the calculator." }));
+        acts.appendChild(btn("Open the calculator", "green", function () { openCalc(betCtx(o, "qual", null, stakeText)); }));
+      }
+      acts.appendChild(btn("Already placed it: skip ahead", "ghost", function () { updateRun(o, { stage: "waiting" }); }));
+    } else if (o.stage === "waiting") {
+      body.appendChild(el("strong", { text: "Step 3: wait for the free bets" }));
+      body.appendChild(el("p", { cls: "small", text: "They usually arrive within a day of the qualifying bet settling. When they do, record them here." }));
+      var guessCount = o.freeTotal && o.freeTotal % 1000 === 0 && o.freeTotal / 1000 > 1 && o.freeTotal / 1000 <= 10 ? o.freeTotal / 1000 : 1;
+      var count = el("select", { "aria-label": "How many free bets" }); for (var n = 1; n <= 10; n++) { var opt = el("option", { value: String(n), text: String(n) }); if (n === guessCount) opt.selected = true; count.appendChild(opt); }
+      var amount = el("input", { cls: "money", inputmode: "decimal", value: penceText(o.freeTotal ? Math.round(o.freeTotal / guessCount) : 1000), "aria-label": "Each free bet £" });
+      var kind = el("select", null, [el("option", { value: "any", text: "Any sport" }), el("option", { value: "builder", text: "Bet builder only" })]);
+      var days = el("select", null, [1, 2, 3, 5, 7, 14, 30].map(function (d) { var x = el("option", { value: String(d), text: d + " days" }); if (d === 7) x.selected = true; return x; }));
+      [count, amount, kind, days].forEach(function (x) { x.disabled = !editable; });
+      body.appendChild(el("div", { cls: "inline-form" }, [el("label", null, [document.createTextNode("How many"), count]),
+        el("label", null, [document.createTextNode("Each £"), amount]), el("label", null, [document.createTextNode("Type"), kind]),
+        el("label", null, [document.createTextNode("Expire in"), days])]));
+      acts.appendChild(btn("Free bets arrived →", "green", function () {
+        var each = parsePennies(amount.value, false); if (!each) { toast("Enter what each free bet is worth, like 10."); return; }
+        var exp = new Date(Date.now() + Number(days.value) * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+        var list = []; for (var i = 0; i < Number(count.value); i++) list.push({ id: Math.random().toString(36).slice(2, 8), amount: each, kind: kind.value, expires: exp, used: false });
+        updateRun(o, { stage: "free", freeBets: list }, "Free bets recorded. Next: use them.");
+      }));
+    } else if (o.stage === "free") {
+      body.appendChild(el("strong", { text: "Step 4: use the free bets" }));
+      body.appendChild(el("p", { cls: "small", text: "Free bets want longer odds (around 4 to 8) with close back and lay prices. Use the bookmaker's free-bet option when you place the back bet." }));
+      o.freeBets.slice().sort(function (a2, b2) { return (a2.expires || "9").localeCompare(b2.expires || "9"); }).forEach(function (fb) {
+        var exp = daysLeftText(fb.expires), row = el("div", { cls: "fb-row" }, [el("span", { cls: "fb-amt", text: money(fb.amount) }),
+          fb.kind === "builder" ? el("span", { cls: "pill warn", text: "bet builder only" }) : null,
+          el("span", { cls: fb.used ? "pill ok" : exp.soon ? "exp-soon" : "exp-ok", text: fb.used ? "Used ✓" : exp.t })]);
+        if (!fb.used) {
+          var amt = penceText(fb.amount), fbest = fb.kind === "builder" || !LAST_PICKS || NOT_IN_FEED[o.site] ? null : bestAt(LAST_PICKS, o.site, "snr", amt, null);
+          if (fbest) row.appendChild(matchLine(fbest, true, function () { openCalc(betCtx(o, "free", fbest, amt, fb)); }));
+          else row.appendChild(btn(fb.kind === "builder" ? "Open the calculator" : "Open the calculator", "", function () { openCalc(betCtx(o, "free", null, amt, fb)); }));
+          if (fb.kind === "builder") row.appendChild(el("span", { cls: "small muted", text: "Bet builders are hard to lay: price one up on the bookmaker's site first." }));
+          row.appendChild(btn("Mark used", "ghost", function () { markFreeBetUsed(o, fb.id); }));
+        }
+        body.appendChild(row);
+      });
+    }
+    var del = btn("Delete", "ghost", function () {
+      if (del.dataset.armed) { me.offers = me.offers.filter(function (x) { return x.id !== o.id; }); players[meKey] = me; render(); save(); toast("Offer deleted."); return; }
+      del.dataset.armed = "1"; del.textContent = "Confirm delete"; del.className = "btn danger small";
+      setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.className = "btn ghost small"; } }, 4000);
+    });
+    acts.appendChild(el("span", { cls: "grow", style: "flex:1" })); acts.appendChild(del);
+    body.appendChild(acts);
+    return el("div", { cls: "run-card", id: "run-" + o.id }, [head, steps, body]);
+  }
+  function markFreeBetUsed(o, fbId) {
+    o.freeBets.forEach(function (f) { if (f.id === fbId) f.used = true; });
+    var all = o.freeBets.length && o.freeBets.every(function (f) { return f.used; });
+    updateRun(o, all ? { stage: "done", doneDate: londonToday() } : {}, all ? "Offer complete! Profit " + money(offerProfit(me, o)) + "." : "Free bet marked as used.");
+  }
   function renderOffers() {
     var sel = $("of-site"), prev = sel.value; sel.textContent = "";
-    SITES.forEach(function (s) { sel.appendChild(el("option", { value: s[0], text: s[1] })); });
+    SITES.forEach(function (x) { sel.appendChild(el("option", { value: x[0], text: x[1] })); });
     if (prev) sel.value = prev;
+    var box = $("runs"), active = me ? me.offers.filter(function (o) { return o.stage !== "done"; }) : [];
+    if (!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#runs"))) {
+      box.textContent = "";
+      active.sort(function (a2, b2) { return STAGE_KEYS.indexOf(b2.stage) - STAGE_KEYS.indexOf(a2.stage) || (b2.date || "").localeCompare(a2.date || ""); })
+        .forEach(function (o) { box.appendChild(runCard(o)); });
+    }
+    $("offers-empty").hidden = active.length > 0;
+    var done = me ? me.offers.filter(function (o) { return o.stage === "done"; }).sort(function (a2, b2) { return (b2.doneDate || b2.date || "").localeCompare(a2.doneDate || a2.date || ""); }) : [];
+    $("runs-done-box").hidden = !done.length; $("runs-done-sum").textContent = "Finished offers (" + done.length + ")";
     var body = $("offers-body"); body.textContent = "";
-    var list = me ? me.offers.slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); }) : [];
-    $("offers-empty").hidden = list.length > 0;
     var editable = !!me && !!db && canWrite;
-    list.forEach(function (o) {
-      var stage = el("select", { "aria-label": "Stage" });
-      [["progress", "In progress"], ["done", "Done"]].forEach(function (v) { var x = el("option", { value: v[0], text: v[1] }); if (o.stage === v[0]) x.selected = true; stage.appendChild(x); });
-      stage.disabled = !editable;
-      stage.addEventListener("change", function () { o.stage = stage.value; render(); save(); });
-      var del = el("button", { type: "button", cls: "btn ghost small", text: "Delete" });
+    done.forEach(function (o) {
+      var pr = offerProfit(me, o), del = el("button", { type: "button", cls: "btn ghost small", text: "Delete" });
       del.disabled = !editable;
       del.addEventListener("click", function () {
         if (del.dataset.armed) { me.offers = me.offers.filter(function (x) { return x.id !== o.id; }); render(); save(); toast("Offer deleted."); return; }
         del.dataset.armed = "1"; del.textContent = "Confirm"; del.className = "btn danger small";
         setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.className = "btn ghost small"; } }, 4000);
       });
-      var p = el("td", { cls: "num " + (o.profit < 0 ? "neg" : o.profit > 0 ? "pos" : ""), text: money(o.profit) });
-      body.appendChild(el("tr", null, [el("td", { text: o.date ? ukDate(o.date) : "" }), el("td", { text: SITE_NAME[o.site] || o.site }),
-        el("td", { text: o.title }), el("td", null, [stage]), p, el("td", null, [del])]));
+      body.appendChild(el("tr", null, [el("td", { text: ukDate(o.doneDate || o.date) }), el("td", { text: siteLabel(o.site) }), el("td", { text: o.title }),
+        el("td", { cls: "num " + (pr < 0 ? "neg" : pr > 0 ? "pos" : ""), text: money(pr) }), el("td", null, [del])]));
     });
     $("offers-total").textContent = me ? "Total " + money(stats(me).profit) : "";
+  }
+  $("offer-form").addEventListener("submit", function (e) {
+    e.preventDefault(); var err = $("of-err"); err.hidden = true;
+    if (!me) return;
+    var title = $("of-title").value.trim(), stake = parsePennies($("of-stake").value || "10", false), free = parsePennies($("of-free").value, false), mo = $("of-minodds").value.trim();
+    if (!title) { err.textContent = "Give the offer a name, like Bet £10 get £30."; err.hidden = false; return; }
+    if (!stake) { err.textContent = "Stake is pounds and pence, like 10."; err.hidden = false; return; }
+    if (mo && !ODDS_RE.test(mo)) { err.textContent = "Minimum odds are a decimal like 2.0."; err.hidden = false; return; }
+    if (free === null) { err.textContent = "Free bets are pounds, like 30."; err.hidden = false; return; }
+    ["of-title", "of-stake", "of-minodds", "of-free"].forEach(function (id) { $(id).value = ""; });
+    startOffer($("of-site").value, title, stake, mo, free, "");
+  });
+
+  // ---------------------------------------------------------------- calculator linked to an offer
+  var CALC_CTX = null;
+  function openCalc(ctx) {
+    CALC_CTX = ctx;
+    $("c-mode").value = ctx.kind === "qual" ? "qualifying" : "snr";
+    $("c-stake").value = ctx.stake; $("c-comm").value = prefs().comm;
+    if (ctx.back) $("c-back").value = ctx.back; else $("c-back").value = "";
+    if (ctx.lay) $("c-lay").value = ctx.lay; else $("c-lay").value = "";
+    location.hash = "#calc"; renderCalcCtx(); runCalc();
+    setTimeout(function () { (ctx.back ? $("calc-ctx") : $("c-back")).scrollIntoView({ block: "center" }); if (!ctx.back) $("c-back").focus(); }, 60);
+  }
+  function renderCalcCtx() {
+    $("calc-ctx").hidden = !CALC_CTX; if (!CALC_CTX) return;
+    $("calc-ctx-title").textContent = "For: " + CALC_CTX.label + (CALC_CTX.event ? " · " + CALC_CTX.event : "");
+    $("calc-ctx-sub").textContent = (CALC_CTX.kind === "qual" ? "1. Back £" + CALC_CTX.stake + " at the bookmaker first" : "1. Place the £" + CALC_CTX.stake + " free bet at the bookmaker first (use the free-bet option)") +
+      ". 2. Lay the stake shown below on the exchange. 3. Press the button.";
+  }
+  $("calc-cancel").addEventListener("click", function () { CALC_CTX = null; renderCalcCtx(); });
+  $("calc-placed").addEventListener("click", function () {
+    var ctx = CALC_CTX, o = ctx && findRun(ctx.offerId);
+    if (!o) { CALC_CTX = null; renderCalcCtx(); return; }
+    var stake = $("c-stake").value.trim(), back = $("c-back").value.trim(), lay = $("c-lay").value.trim();
+    var r = calc($("c-mode").value, scaled(stake), scaled(back), scaled(lay), scaled($("c-comm").value));
+    if (r.err) { toast(r.err); return; }
+    me.journal.push({ id: Math.random().toString(36).slice(2, 10), site: o.site, date: londonToday(), kind: ctx.kind === "qual" ? "qualifying" : "free",
+      event: (ctx.event || "").slice(0, 80), stake: parsePennies(stake, false) || 0, back: ODDS_RE.test(back) ? back : "", lay: ODDS_RE.test(lay) ? lay : "",
+      result: Math.min(r.back, r.layWin), note: "", offerId: o.id });
+    CALC_CTX = null; renderCalcCtx();
+    if (ctx.kind === "qual") updateRun(o, { stage: "waiting" }, "Logged. Next: wait for the free bets.");
+    else markFreeBetUsed(o, ctx.fbId);
+    location.hash = "#offers";
+  });
+
+  // ---------------------------------------------------------------- home: free bets to use
+  function renderFreeBets() {
+    var items = [];
+    (me ? me.offers : []).forEach(function (o) {
+      if (o.stage !== "free") return;
+      o.freeBets.forEach(function (fb) { if (!fb.used) items.push({ o: o, fb: fb }); });
+    });
+    items.sort(function (a2, b2) { return (a2.fb.expires || "9").localeCompare(b2.fb.expires || "9"); });
+    var box = $("fb-home-list"); box.textContent = "";
+    var total = items.reduce(function (s2, x) { return s2 + x.fb.amount; }, 0);
+    $("fb-home").hidden = !items.length; $("fb-home-total").textContent = items.length ? money(total) + " waiting" : "";
+    items.forEach(function (x) {
+      var exp = daysLeftText(x.fb.expires), go = el("button", { type: "button", cls: "btn small green", text: "Use it" });
+      go.addEventListener("click", function () { location.hash = "#offers"; setTimeout(function () { var c = $("run-" + x.o.id); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80); });
+      box.appendChild(el("div", { cls: "fb-item" }, [el("span", { cls: "fb-amt", text: money(x.fb.amount) }),
+        el("div", { cls: "t" }, [el("strong", { text: siteLabel(x.o.site) }), el("div", { cls: "small muted", text: x.o.title + (x.fb.kind === "builder" ? " · bet builder only" : "") })]),
+        el("span", { cls: exp.soon ? "exp-soon" : "exp-ok", text: exp.t }), go]));
+    });
   }
 
   function renderClub() {
@@ -1034,10 +1282,20 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       var tags = el("div", null, [
         used ? el("span", { cls: "pill ok", text: "You've joined" }) : fresh ? el("span", { cls: "pill k-free", text: "New" }) : null,
         o.first_seen ? el("span", { cls: "small muted", text: " found " + ukDate(o.first_seen) }) : null]);
+      var k = siteKeyFor(o), started = startedAt(k), startBtn = null;
+      if (me && !used && !started && k) {
+        startBtn = el("button", { type: "button", cls: "btn small", text: "Start this offer" });
+        startBtn.disabled = !db || !canWrite;
+        startBtn.addEventListener("click", function () {
+          startOffer(k, o.title, parsePennies(o.stake || "10", false) || 1000, ODDS_RE.test(String(o.min_odds || "")) ? String(o.min_odds) : "",
+            parsePennies(o.free_bet || "0", false) || 0, o.notes || "");
+        });
+      }
       return el("div", { cls: "card" + (used ? " used" : "") }, [el("strong", { text: o.bookmaker }), el("div", { text: o.title }),
         el("div", { cls: "facts", text: facts.join(" · ") }), o.notes ? el("div", { cls: "facts", text: o.notes }) : null, tags,
+        started ? el("div", null, [el("span", { cls: "pill k-free", text: "Started: see My offers" })]) : null,
         age > 7 ? el("div", { cls: "facts warn-text", text: "Not seen in a search for " + Math.floor(age) + " days: check it's still running." }) : null,
-        el("div", { cls: "grow" }), el("div", null, [link(o.url, "Go to offer ↗", "btn green small")])]);
+        el("div", { cls: "grow" }), el("div", { cls: "run-actions" }, [startBtn, link(o.url, "Go to offer ↗", "btn green small")])]);
     }
     var open = list.filter(function (o) { return !usedBy(o); }), used = list.filter(usedBy);
     $("new-list").textContent = ""; $("home-new").textContent = "";
@@ -1109,7 +1367,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   function runCalc(e) {
     if (e) e.preventDefault();
     var mode = $("c-mode").value, r = calc(mode, scaled($("c-stake").value), scaled($("c-back").value), scaled($("c-lay").value), scaled($("c-comm").value));
-    var out = $("c-out"); out.textContent = ""; $("c-err").hidden = !r.err; if (r.err) { $("c-err").textContent = r.err; return; }
+    var out = $("c-out"); out.textContent = ""; $("c-err").hidden = !r.err; $("c-check").hidden = true; if (r.err) { $("c-err").textContent = r.err; return; }
     [["Lay stake", money(r.lay), "at " + $("c-lay").value.trim()], ["Liability", money(r.liability), "needed in Betfair"],
      ["If back wins", money(r.back), ""], ["If lay wins", money(r.layWin), ""],
      ["Rating", r.rating + "%", mode === "qualifying" ? "100% = break even" : "share of the free bet kept"]].forEach(function (t, i) {
@@ -1117,6 +1375,14 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         : el("div", { cls: "big" + ((i === 2 || i === 3) ? (t[1][0] === "-" ? " neg" : " pos") : ""), text: t[1] });
       out.appendChild(el("div", { cls: "tile" }, [el("div", { cls: "label", text: t[0] }), big, t[2] ? el("div", { cls: "sub", text: t[2] }) : null]));
     });
+    var chk = $("c-check"), lines = ["Before you lay: check the exchange shows the same liability (" + money(r.liability) + ")."];
+    if (me) {
+      var ex = ["betfair", "smarkets", "matchbook"].reduce(function (s2, k) { return s2 + (me.sites[k] ? me.sites[k].balance : 0); }, 0);
+      if (ex < r.liability) lines.push(ex ? "You have " + money(ex) + " in your exchanges (My sites): top up " + money(r.liability - ex) + " first."
+        : "Your exchange balance under My sites is £0: update it, or top up before laying.");
+    }
+    chk.textContent = lines.join(" "); chk.hidden = false;
+    chk.className = "note small" + (lines.length > 1 ? " warn" : "");
   }
 
   // ---------------------------------------------------------------- settings
@@ -1310,6 +1576,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   $("login-form").addEventListener("submit", function (e) { e.preventDefault(); login($("login-name").value); });
   $("logout").addEventListener("click", logout);
   $("calc-form").addEventListener("submit", runCalc);
+  (function () { var t; ["c-mode", "c-stake", "c-back", "c-lay", "c-comm"].forEach(function (id) {
+    $(id).addEventListener("input", function () { clearTimeout(t); t = setTimeout(runCalc, 250); }); }); })();
   $("jr-form").addEventListener("submit", function (e) {
     e.preventDefault(); var err = $("jr-err"); err.hidden = true;
     if (!me) return;
@@ -1329,17 +1597,6 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     players[meKey] = me;
     ["jr-event", "jr-stake", "jr-back", "jr-lay", "jr-result", "jr-note"].forEach(function (id) { $(id).value = ""; });
     render(); save(); toast(kind === "mug" ? "Mug bet logged. Nice and normal." : "Bet saved to your journal.");
-  });
-  $("offer-form").addEventListener("submit", function (e) {
-    e.preventDefault(); var err = $("of-err"); err.hidden = true;
-    if (!me) return;
-    var title = $("of-title").value.trim(), profit = parsePennies($("of-profit").value, true);
-    if (!title) { err.textContent = "Give the offer a name, like Bet £10 get £30."; err.hidden = false; return; }
-    if (profit === null) { err.textContent = "Profit is pounds and pence, like 21.50 or -0.45."; err.hidden = false; return; }
-    me.offers.push({ id: Math.random().toString(36).slice(2, 10), site: $("of-site").value, title: title.slice(0, 80), profit: profit, stage: $("of-stage").value, date: today() });
-    var s = me.sites[$("of-site").value]; if (!s || s.status === "none") me.sites[$("of-site").value] = Object.assign({ deposited: 0, withdrawn: 0, balance: 0 }, s || {}, { status: "joined" });
-    players[meKey] = me; $("of-title").value = ""; $("of-profit").value = "";
-    render(); save(); toast("Offer added.");
   });
   window.addEventListener("hashchange", show);
   window.addEventListener("pagehide", flushBubbles);
@@ -1365,7 +1622,6 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     return out;
   }
   // ---------------------------------------------------------------- your next bets (offer-led)
-  var NOT_IN_FEED = { bet365: 1, midnite: 1 };  // bookmakers The Odds API doesn't carry
   function rowsAt(data, site) {
     return (data && Array.isArray(data.picks) ? data.picks : []).filter(function (p) {
       return p && p.bookmaker === site && typeof p.event === "string" && new Date(p.kickoff).getTime() > Date.now() &&
@@ -1386,22 +1642,33 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     return best;
   }
   function nextBets(data) {
-    var skip = skippedSites(), out = [], seenSite = {};
-    // 1. free bets waiting: offers marked In progress under Offers
-    (me ? me.offers : []).filter(function (o) { return o.stage === "progress" && o.site && !skip[o.site]; }).forEach(function (o) {
-      if (seenSite["f" + o.site]) return; seenSite["f" + o.site] = 1;
-      out.push({ kind: "free", site: o.site, title: o.title, stake: "10", best: bestAt(data, o.site, "snr", "10", null) });
+    var skip = skippedSites(), out = [];
+    (me ? me.offers : []).forEach(function (o) {
+      if (skip[o.site] || o.stage === "done") return;
+      if (o.stage === "free") {
+        var fb = o.freeBets.filter(function (f) { return !f.used; }).sort(function (a2, b2) { return (a2.expires || "9").localeCompare(b2.expires || "9"); })[0];
+        if (!fb) return;
+        var amt = penceText(fb.amount), exp = daysLeftText(fb.expires);
+        var best = fb.kind === "builder" || NOT_IN_FEED[o.site] ? null : bestAt(data, o.site, "snr", amt, null);
+        out.push({ kind: "free", site: o.site, title: money(fb.amount) + " free bet, " + exp.t, stake: amt, best: best, noFeed: !!NOT_IN_FEED[o.site],
+          ctx: betCtx(o, "free", best, amt, fb), run: o });
+      } else if (o.stage === "qualify") {
+        var st = penceText(o.stake), qb = NOT_IN_FEED[o.site] ? null : bestAt(data, o.site, "qualifying", st, o.minOdds);
+        out.push({ kind: "qual", site: o.site, title: o.title, stake: st, minOdds: o.minOdds, best: qb, noFeed: !!NOT_IN_FEED[o.site], ctx: betCtx(o, "qual", qb, st), run: o });
+      } else if (o.stage === "signup") {
+        out.push({ kind: "signup", site: o.site, title: o.title, run: o });
+      }
     });
-    // 2. sign-up offers not used yet
     allOffers().forEach(function (o) {
       var site = siteKeyFor(o);
-      if (usedBy(o) || (site && skip[site])) return;
+      if (usedBy(o) || startedAt(site) || (site && skip[site])) return;
       var stake = o.stake && /^\d+(\.\d+)?$/.test(o.stake) ? o.stake : "10";
-      out.push({ kind: "qual", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds,
+      out.push({ kind: "new", site: site, name: o.bookmaker, title: o.title, stake: stake, minOdds: o.min_odds, offer: o,
         best: site && !NOT_IN_FEED[site] ? bestAt(data, site, "qualifying", stake, o.min_odds) : null, noFeed: !site || !!NOT_IN_FEED[site] });
     });
-    var rank = function (a) { return (a.kind === "free" ? 0 : 1) * 1000 - (a.best ? Number(a.best.r.rating) : -500); };
-    return { list: out.sort(function (a, b) { return rank(a) - rank(b); }), skipped: Object.keys(skip).length };
+    var order = { free: 0, qual: 1, signup: 2, "new": 3 };
+    var rank = function (a2) { return order[a2.kind] * 1000 - (a2.best ? Number(a2.best.r.rating) : -500); };
+    return { list: out.sort(function (a2, b2) { return rank(a2) - rank(b2); }), skipped: Object.keys(skip).length };
   }
   function renderPicks(data) {
     LAST_PICKS = data;
@@ -1422,14 +1689,30 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     list.forEach(function (a) {
       var site = SITES.filter(function (x) { return x[0] === a.site; })[0], name = site ? site[1] : (a.name || SITE_NAME[a.site] || a.site || "");
       var free = a.kind === "free", b = a.best, tr = b ? tierFor(b.r.rating, free) : null;
+      var STEP_TEXT = { free: "Use free bet", qual: "Qualifying bet", signup: "Finish signing up", "new": "New offer" };
       var step = el("td", { cls: "wrap" }, [
-        el("span", { cls: "pill " + (free ? "k-free" : ""), text: free ? "Use free bet" : "Sign up + qualify" }),
-        el("div", { cls: "small muted", text: (a.title || "") + (free ? " · rated per £10 free bet" : " · stake £" + a.stake + (a.minOdds ? ", min odds " + a.minOdds : "")) })]);
+        el("span", { cls: "pill " + (free ? "k-free" : a.kind === "new" ? "" : "ok"), text: STEP_TEXT[a.kind] }),
+        el("div", { cls: "small muted", text: (a.title || "") + (free ? "" : a.kind === "signup" ? "" : " · stake £" + a.stake + (a.minOdds ? ", min odds " + a.minOdds : "")) })]);
+      var action = el("td");
+      if (a.kind === "new" && me && a.site) {
+        var sb = el("button", { type: "button", cls: "btn small", text: "Start" }); sb.disabled = !db || !canWrite;
+        sb.addEventListener("click", function () { var o = a.offer; startOffer(a.site, o.title, parsePennies(o.stake || "10", false) || 1000,
+          ODDS_RE.test(String(o.min_odds || "")) ? String(o.min_odds) : "", parsePennies(o.free_bet || "0", false) || 0, o.notes || ""); });
+        action.appendChild(sb);
+      } else if ((a.kind === "free" || a.kind === "qual") && a.ctx) {
+        var bb = el("button", { type: "button", cls: "btn small green", text: b ? "Bet this" : "Calculator" });
+        bb.addEventListener("click", function () { openCalc(a.ctx); }); action.appendChild(bb);
+      } else if (a.kind === "signup") {
+        var gb = el("button", { type: "button", cls: "btn small", text: "Open" });
+        gb.addEventListener("click", function () { location.hash = "#offers"; setTimeout(function () { var c = $("run-" + a.run.id); if (c) c.scrollIntoView({ block: "center" }); }, 80); });
+        action.appendChild(gb);
+      }
       var bk = el("td", null, [site ? link(site[2], name + " ↗") : el("strong", { text: name })]);
       if (!b) {
         body.appendChild(el("tr", null, [step, bk, el("td", { cls: "wrap muted", colspan: "6",
-          text: !a.noFeed ? "No usable price right now" + (a.minOdds ? " at odds " + a.minOdds + "+" : "") + ". Check back after the next scan."
-                       : "Not in the price feed (it covers 18 bookmakers). Use the Calculator with prices from their site." })]));
+          text: a.kind === "signup" ? "Open your account, then the qualifying bet shows here."
+            : !a.noFeed ? "No usable price right now" + (a.minOdds ? " at odds " + a.minOdds + "+" : "") + ". Check back after the next scan."
+            : "Not in the price feed (it covers 18 bookmakers). Use the Calculator with prices from their site." }), action]));
         return;
       }
       var p = b.p, k = new Date(p.kickoff), flags = Array.isArray(p.flags) ? p.flags.filter(function (f) { return typeof f === "string"; }) : [];
@@ -1441,7 +1724,8 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         el("td", { cls: "num", text: String(p.lay_odds) }),
         el("td", { cls: "num", text: money(b.r.lay) }),
         el("td", { cls: "num" }, [tierBadge(b.r.rating, free, false),
-          flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null])
+          flags.length ? el("div", { cls: "small muted", text: flags.map(function (f) { return FLAG_TEXT[f] || f.toLowerCase(); }).join(", ") }) : null]),
+        action
       ]));
     });
   }
