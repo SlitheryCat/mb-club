@@ -879,7 +879,13 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         el("div", { cls: "facts", text: facts.join(" · ") }), o.notes ? el("div", { cls: "facts", text: o.notes }) : null,
         el("div", { cls: "grow" }), el("div", null, [link(o.url, "Go to offer ↗", "btn green small")])]);
     }
-    var all = (NEW.offers || []).filter(function (o) { return o && typeof o.bookmaker === "string" && typeof o.title === "string"; });
+    var all = (NEW.offers || []).filter(function (o) { return o && typeof o.bookmaker === "string" && typeof o.title === "string"; })
+      .map(function (o) {  // shared data: keep only short plain strings
+        var out = {}; ["bookmaker", "title", "stake", "free_bet", "min_odds", "url", "notes"].forEach(function (f) {
+          out[f] = typeof o[f] === "string" || typeof o[f] === "number" ? String(o[f]).slice(0, 300) : null; });
+        return out;
+      });
+    $("new-list").textContent = ""; $("home-new").textContent = "";
     all.forEach(function (o) { $("new-list").appendChild(card(o)); });
     all.slice(0, 3).forEach(function (o) { $("home-new").appendChild(card(o)); });
     if (!all.length) $("new-list").appendChild(el("p", { cls: "muted", text: "No new offers listed right now." }));
@@ -1118,8 +1124,16 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   window.__mbcPicks = renderPicks;  // for one-off checks
   function refresh() {
     if (!db) return;
-    api("picks?select=data&key=eq.latest").then(function (r) { return r.json(); })
-      .then(function (rows) { renderPicks(Array.isArray(rows) && rows[0] ? rows[0].data : null); }, function () {});
+    api("picks?select=key,data&key=in.(latest,new_offers)").then(function (r) { return r.json(); }).then(function (rows) {
+      var by = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && row.data && typeof row.data === "object") by[row.key] = row.data; });
+      renderPicks(by.latest || null);
+      // Newer offers from the bot replace the built-in list; otherwise keep what's shown.
+      var o = by.new_offers;
+      if (o && Array.isArray(o.offers) && o.offers.length && typeof o.generated === "string" &&
+          !isNaN(Date.parse(o.generated)) && (!NEW.generated || Date.parse(o.generated) > Date.parse(NEW.generated))) {
+        NEW = o; renderNew();
+      }
+    }, function () {});
     api("players?select=key,data").then(function (r) { return r.json(); }).then(function (rows) {
       var next = {}; (Array.isArray(rows) ? rows : []).forEach(function (row) { if (row && ALLOWED[row.key] && row.data && typeof row.data === "object") next[row.key] = row.data; });
       players = next; loaded = true; $("sync-state").textContent = "Live"; $("db-note").hidden = true;
