@@ -879,6 +879,14 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     if (t.length > 1 && t[t.length - 1] === "uk") t.pop();
     return t.join("");
   }
+  // Same rule as the PC (club/sync.py offer_identity): bookmaker + stake + free bet, else bookmaker + wording,
+  // so one bookmaker can have several offers at once.
+  function amountText(v) { var n = Number(v); return v === null || v === undefined || v === "" || !isFinite(n) ? "" : String(n); }
+  function offerKey(o) {
+    var a = [amountText(o.stake), amountText(o.free_bet)];
+    var rest = a[0] || a[1] ? a.join("|") : String(o.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return offerId(o.bookmaker) + "#" + rest;
+  }
   var SITE_BY_ID = {}; SITES.forEach(function (x) { SITE_BY_ID[offerId(x[1])] = x[0]; SITE_BY_ID[offerId(x[0])] = x[0]; });
   function plain(o, gen) {
     var out = {}; ["bookmaker", "key", "title", "stake", "free_bet", "min_odds", "url", "notes", "first_seen", "last_seen"].forEach(function (f) {
@@ -891,7 +899,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     function add(list, gen) {
       (list || []).forEach(function (o) {
         if (!o || typeof o.bookmaker !== "string" || typeof o.title !== "string") return;
-        var x = plain(o, gen), id = offerId(x.bookmaker), old = byId[id];
+        var x = plain(o, gen), id = offerKey(x), old = byId[id];
         if (!old) { byId[id] = x; return; }
         var newer = Date.parse(x.last_seen || 0) >= Date.parse(old.last_seen || 0) ? x : old;
         var first = [old.first_seen, x.first_seen].filter(Boolean).sort()[0] || null;
