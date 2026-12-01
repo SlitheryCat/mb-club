@@ -152,6 +152,16 @@ tr.me td { font-weight: 600; }
 .card.used { opacity: .7; }
 .card .warn-text { color: var(--warn-ink); }
 
+/* settings */
+.form.prefs { align-items: start; }
+.form.prefs h3.wide { grid-column: 1 / -1; margin: 6px 0 -2px; }
+.form label.check { display: flex; flex-direction: row; align-items: center; gap: 9px; font-size: .9rem; color: var(--ink); cursor: pointer; }
+.form label.check input { width: 18px; height: 18px; margin: 0; accent-color: #1d82d2; box-shadow: none; }
+body.hide-money .tile .big, body.hide-money .sc-net strong, body.hide-money td.num, body.hide-money .money3 input {
+  filter: blur(7px); transition: filter .15s ease; }
+body.hide-money .tile:hover .big, body.hide-money .sc-net:hover strong, body.hide-money td.num:hover,
+body.hide-money .money3 input:focus, body.hide-money .money3 .cur:hover input { filter: none; }
+
 /* journal + mug reminders */
 .titlebar.amber { background: linear-gradient(180deg, rgba(255,255,255,.97) 0%, rgba(255,244,214,.95) 48%, rgba(255,214,140,.95) 52%, rgba(255,238,200,.97) 100%); border-bottom-color: rgba(230,160,60,.6); }
 .amber .orb { background: radial-gradient(circle at 35% 28%, #fff 0 14%, #ffe2a0 30%, #f0a22a 75%, #b86a06 100%); }
@@ -349,6 +359,45 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
             <thead><tr><th>Date</th><th>Site</th><th>Offer</th><th>Stage</th><th class="num">Profit</th><th></th></tr></thead>
             <tbody id="offers-body"></tbody></table></div>
             <p class="small muted" id="offers-empty">No offers yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-section="settings" hidden>
+      <div class="grid2">
+        <div class="window"><header class="titlebar"><span class="orb"></span><h2>Your settings</h2><span class="extra" id="prefs-saved"></span></header>
+          <div class="pane">
+            <p class="note small" id="prefs-login" hidden>Log in on the Home tab to change these. They follow you to any device.</p>
+            <form class="form prefs" id="prefs-form">
+              <h3 class="wide">Calculator</h3>
+              <label>Default commission<select id="pf-comm">
+                <option value="0.02">2% (Betfair Basic)</option><option value="0.05">5% (Betfair standard)</option>
+                <option value="0.03">3%</option><option value="0">0% (commission-free promo)</option></select></label>
+              <label>Default back stake £<input id="pf-stake" class="money" inputmode="decimal" placeholder="10"></label>
+              <h3 class="wide">Mug bet reminders</h3>
+              <label>Remind me after<select id="pf-mugdays"><option value="7">7 days</option><option value="10">10 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="30">30 days</option></select></label>
+              <label>Or after this many offer bets<select id="pf-mugoffers"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+              <h3 class="wide">Privacy</h3>
+              <label class="check wide"><input type="checkbox" id="pf-hidemoney"> Blur money amounts (hover or tap one to see it)</label>
+              <label class="check wide"><input type="checkbox" id="pf-hideboard"> Hide me from the leaderboard</label>
+              <h3 class="wide">Start page</h3>
+              <label>Open the site on<select id="pf-start"><option value="home">Home</option><option value="sites">My sites</option><option value="offers">Offers</option><option value="journal">Journal</option><option value="calc">Calculator</option></select></label>
+            </form>
+          </div>
+        </div>
+        <div class="window"><header class="titlebar green"><span class="orb"></span><h2>This device</h2></header>
+          <div class="pane">
+            <p class="small muted">Saved in this browser only.</p>
+            <form class="form prefs" id="device-form">
+              <label>Bubbles<select id="dv-bubbles"><option value="off">Off</option><option value="few">A few</option><option value="normal">Normal</option><option value="lots">Lots</option></select></label>
+              <label class="check wide"><input type="checkbox" id="dv-sound"> Pop sound</label>
+              <label class="check wide"><input type="checkbox" id="dv-remember"> Stay logged in on this device</label>
+            </form>
+            <h3>Your data</h3>
+            <p class="small muted">A copy of your sites, offers, journal and settings as a file, to keep as a backup.</p>
+            <button type="button" class="btn small" id="export-btn">Download my data</button>
           </div>
         </div>
       </div>
@@ -585,13 +634,28 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   var lastEdit = 0;
   var db = null, canWrite = true, players = {}, meKey = null, me = null, writing = Promise.resolve(), pendingBubbles = 0, loaded = false;
 
-  function blank(name) { return { name: name, created: new Date().toISOString(), sites: {}, offers: [], journal: [], bubbles: 0 }; }
+  function blank(name) { return { name: name, created: new Date().toISOString(), sites: {}, offers: [], journal: [], bubbles: 0, prefs: {} }; }
+  var DEFAULT_PREFS = { comm: "0.05", stake: 1000, mugDays: 14, mugOffers: 3, hideMoney: false, hideBoard: false, start: "home" };
+  var PREF_CHOICES = { comm: ["0.02", "0.05", "0.03", "0"], mugDays: [7, 10, 14, 21, 30], mugOffers: [2, 3, 4, 5], start: ["home", "sites", "offers", "journal", "calc"] };
+  function cleanPrefs(x) {
+    x = x && typeof x === "object" ? x : {}; var out = {};
+    if (PREF_CHOICES.comm.indexOf(x.comm) >= 0) out.comm = x.comm;
+    var st = Math.round(Number(x.stake)); if (st > 0 && st <= 10000000) out.stake = st;
+    if (PREF_CHOICES.mugDays.indexOf(Number(x.mugDays)) >= 0) out.mugDays = Number(x.mugDays);
+    if (PREF_CHOICES.mugOffers.indexOf(Number(x.mugOffers)) >= 0) out.mugOffers = Number(x.mugOffers);
+    if (typeof x.hideMoney === "boolean") out.hideMoney = x.hideMoney;
+    if (typeof x.hideBoard === "boolean") out.hideBoard = x.hideBoard;
+    if (PREF_CHOICES.start.indexOf(x.start) >= 0) out.start = x.start;
+    return out;
+  }
+  function prefs(p) { p = p === undefined ? me : p; return Object.assign({}, DEFAULT_PREFS, p && p.prefs ? cleanPrefs(p.prefs) : {}); }
   var KIND = { qualifying: "Qualifying", free: "Free bet", mug: "Mug bet", other: "Other" };
   var ODDS_RE = /^\d{1,4}(\.\d{1,3})?$/;
   function clean(p) {
     var out = blank(typeof p.name === "string" ? p.name.slice(0, 20) : "player");
     out.created = typeof p.created === "string" ? p.created : out.created;
     out.bubbles = Math.max(0, Math.floor(Number(p.bubbles) || 0));
+    out.prefs = cleanPrefs(p.prefs);
     var s = p.sites && typeof p.sites === "object" ? p.sites : {};
     Object.keys(s).slice(0, 80).forEach(function (k) {
       var v = s[k] || {}; if (!/^[a-z0-9_]{1,30}$/.test(k)) return;
@@ -652,11 +716,11 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     var name = key.charAt(0).toUpperCase() + key.slice(1);
     meKey = key;
     me = players[key] ? clean(players[key]) : blank(name);
-    store("mbc-user", key);
+    rememberUser(key);
     if (!players[key] && db && canWrite) { players[key] = me; save(); toast("Welcome, " + name + "! Your stats start here."); }
-    render();
+    applyCalcDefaults(); render(); applyStartPage();
   }
-  function logout() { flushBubbles(); meKey = null; me = null; store("mbc-user", null); render(); }
+  function logout() { flushBubbles(); meKey = null; me = null; store("mbc-user", null); document.body.classList.remove("hide-money"); render(); }
 
   // ---------------------------------------------------------------- render
   function render() {
@@ -683,7 +747,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       $("t-sites").textContent = t.joined;
       $("t-gubbed").textContent = t.gubbed + " gubbed";
     }
-    renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug(); renderNew();
+    renderSites(); renderOffers(); renderClub(); renderJournal(); renderMug(); renderNew(); renderPrefs();
   }
   function setMoney(id, p) { var n = $(id); n.textContent = money(p); n.className = "big " + (p < 0 ? "neg" : p > 0 ? "pos" : ""); }
 
@@ -757,12 +821,12 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   }
 
   // ---------------------------------------------------------------- journal + mug bet reminders
-  var MUG_DAYS = 14, MUG_AFTER_OFFERS = 3;
+  // Mug bet rules come from each person's settings (defaults: 14 days or 3 offer bets).
   function londonToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }); }
   function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
 
   function mugStatus(p) {
-    var today = londonToday(), out = [];
+    var today = londonToday(), out = [], pf = prefs(p), MUG_DAYS = pf.mugDays, MUG_AFTER_OFFERS = pf.mugOffers, SOON = Math.max(2, Math.round(MUG_DAYS * 0.3));
     Object.keys(p.sites).forEach(function (k) {
       if (p.sites[k].status !== "joined" || EXCHANGES[k]) return;
       var bets = p.journal.filter(function (j) { return j.site === k && j.date; });
@@ -773,7 +837,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       if (!last && offersSince) { level = "due"; msg = offersSince + " offer bet" + (offersSince === 1 ? "" : "s") + " and no mug bet yet. Place one before your next offer."; }
       else if (last && offersSince >= MUG_AFTER_OFFERS) { level = "due"; msg = offersSince + " offer bets since your last mug bet here."; }
       else if (last && days >= MUG_DAYS) { level = "due"; msg = "Last mug bet was " + days + " days ago."; }
-      else if (last && days >= MUG_DAYS - 4) { level = "soon"; msg = "Last mug bet " + days + " days ago: one due in " + (MUG_DAYS - days) + " day" + (MUG_DAYS - days === 1 ? "" : "s") + "."; }
+      else if (last && days >= MUG_DAYS - SOON) { level = "soon"; msg = "Last mug bet " + days + " days ago: one due in " + (MUG_DAYS - days) + " day" + (MUG_DAYS - days === 1 ? "" : "s") + "."; }
       else if (last) { level = "ok"; msg = "Mug bet " + (days === 0 ? "today" : days + " day" + (days === 1 ? "" : "s") + " ago") + ". You're fine for now."; }
       else { level = "ok"; msg = "No bets logged here yet."; }
       out.push({ key: k, name: name, level: level, msg: msg });
@@ -866,6 +930,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   function renderClub() {
     // Members only: visitors who aren't logged in don't see who's in the club.
     var rows = !me ? [] : Object.keys(players).map(function (k) { var p = clean(players[k]); return { key: k, p: p, t: stats(p) }; })
+      .filter(function (r) { return r.key === meKey || !prefs(r.p).hideBoard; })
       .sort(function (a, b) { return b.t.overall - a.t.overall || b.t.profit - a.t.profit; });
     var body = $("club-body"); body.textContent = "";
     $("club-empty").hidden = rows.length > 0;
@@ -994,6 +1059,69 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
     });
   }
 
+  // ---------------------------------------------------------------- settings
+  var DEVICE = { bubbles: "normal", sound: true, remember: true };
+  try { var dv = JSON.parse(load("mbc-device") || "{}");
+    if (["off", "few", "normal", "lots"].indexOf(dv.bubbles) >= 0) DEVICE.bubbles = dv.bubbles;
+    if (typeof dv.sound === "boolean") DEVICE.sound = dv.sound;
+    if (typeof dv.remember === "boolean") DEVICE.remember = dv.remember;
+  } catch (e) { /* defaults */ }
+  function saveDevice() { store("mbc-device", JSON.stringify(DEVICE)); }
+  function rememberUser(key) { store("mbc-user", key && DEVICE.remember ? key : null); }
+
+  function renderPrefs() {
+    var pf = prefs(), editable = !!me && !!db && canWrite;
+    document.body.classList.toggle("hide-money", !!me && pf.hideMoney);
+    $("prefs-login").hidden = !!me;
+    Array.prototype.forEach.call($("prefs-form").elements, function (x) { x.disabled = !editable; });
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#prefs-form")) return;
+    $("pf-comm").value = pf.comm; $("pf-stake").value = moneyIn(pf.stake);
+    $("pf-mugdays").value = String(pf.mugDays); $("pf-mugoffers").value = String(pf.mugOffers);
+    $("pf-hidemoney").checked = pf.hideMoney; $("pf-hideboard").checked = pf.hideBoard; $("pf-start").value = pf.start;
+  }
+  function applyCalcDefaults() {
+    var pf = prefs();
+    $("c-comm").value = pf.comm === "0" ? "0" : pf.comm; $("c-stake").value = (pf.stake / 100).toFixed(pf.stake % 100 ? 2 : 0);
+    runCalc();
+  }
+  function setPref(name, value) {
+    if (!me) return;
+    me.prefs = cleanPrefs(Object.assign({}, me.prefs, (function () { var o = {}; o[name] = value; return o; })()));
+    players[meKey] = me; $("prefs-saved").textContent = "Saved";
+    if (name === "comm" || name === "stake") applyCalcDefaults();
+    render(); save();
+  }
+  $("pf-comm").addEventListener("change", function () { setPref("comm", this.value); });
+  $("pf-mugdays").addEventListener("change", function () { setPref("mugDays", Number(this.value)); });
+  $("pf-mugoffers").addEventListener("change", function () { setPref("mugOffers", Number(this.value)); });
+  $("pf-hidemoney").addEventListener("change", function () { setPref("hideMoney", this.checked); });
+  $("pf-hideboard").addEventListener("change", function () { setPref("hideBoard", this.checked); });
+  $("pf-start").addEventListener("change", function () { setPref("start", this.value); });
+  $("pf-stake").addEventListener("change", function () {
+    var v = parsePennies(this.value, false);
+    if (!v) { this.value = moneyIn(prefs().stake); toast("Stake is pounds and pence, like 10 or 25."); return; }
+    setPref("stake", v);
+  });
+  $("prefs-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("device-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("dv-bubbles").value = DEVICE.bubbles; $("dv-sound").checked = DEVICE.sound; $("dv-remember").checked = DEVICE.remember;
+  $("dv-bubbles").addEventListener("change", function () { DEVICE.bubbles = this.value; saveDevice(); if (window.__mbcBubbles) window.__mbcBubbles(); });
+  $("dv-sound").addEventListener("change", function () { DEVICE.sound = this.checked; saveDevice(); });
+  $("dv-remember").addEventListener("change", function () { DEVICE.remember = this.checked; saveDevice(); rememberUser(meKey); });
+  $("export-btn").addEventListener("click", function () {
+    if (!me) { toast("Log in first to download your data."); return; }
+    var data = JSON.stringify({ exported: new Date().toISOString(), site: "Matched Betting Club", player: clean(me) }, null, 2);
+    var a = el("a", { href: URL.createObjectURL(new Blob([data], { type: "application/json" })), download: "matched-betting-" + meKey + "-" + londonToday() + ".json" });
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Your data file is downloading.");
+  });
+  var startApplied = false;
+  function applyStartPage() {
+    if (startApplied || !me) return; startApplied = true;
+    var h = (location.hash || "").replace("#", ""), start = prefs().start;
+    if ((!h || h === "home") && start !== "home") location.hash = "#" + start;
+  }
+
   // ---------------------------------------------------------------- views
   var VIEWS = ["home", "sites", "offers", "journal", "calc", "guide", "settings"];
   var OLD_VIEWS = { "new": "offers", everyone: "settings", music: "settings" };  // old links still work
@@ -1032,7 +1160,10 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
 
   // ---------------------------------------------------------------- bubbles
   (function () {
-    var layer = document.querySelector(".bubbles"), narrow = window.innerWidth < 600, TARGET = narrow ? 24 : 44, placed = [], PAD = 10, audio = null;
+    var layer = document.querySelector(".bubbles"), narrow = window.innerWidth < 600, placed = [], PAD = 10, audio = null;
+    var COUNTS = { off: [0, 0], few: [14, 8], normal: [44, 24], lots: [72, 38] }, TARGET = 0;
+    function liveCount() { return layer.querySelectorAll(".bub:not(.popping)").length; }
+    function topUp() { if (liveCount() < TARGET) spawn(false); }
     function rand(a, b) { return a + Math.random() * (b - a); }
     function pickSize() { var r = Math.random(); return Math.round(r < 0.55 ? rand(14, 48) : r < 0.88 ? rand(48, 110) : rand(110, narrow ? 140 : 180)); }
     function duration(size) { return (size < 48 ? 22 : size < 110 ? 26 : 32) * rand(0.93, 1.07); }
@@ -1057,6 +1188,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       return best;
     }
     function popSound() {
+      if (!DEVICE.sound) return;
       try {
         var C = window.AudioContext || window.webkitAudioContext; if (!C) return; audio = audio || new C();
         var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
@@ -1071,7 +1203,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       if (initial) { var s = bestStart(size); b.style.left = s.left + "%"; b.style.animationDelay = (-s.p * dur).toFixed(2) + "s"; }
       else b.style.left = bestColumn(size) + "%";
       b.style.animationDuration = dur.toFixed(1) + "s";
-      b.addEventListener("animationend", function (e) { if (e.target === b) { b.remove(); spawn(false); } });
+      b.addEventListener("animationend", function (e) { if (e.target === b) { b.remove(); topUp(); } });
       var sw = el("div", { cls: "sway" }), sd = rand(3.2, 6.5) * (size > 110 ? 1.4 : 1);
       sw.style.setProperty("--sway", Math.round(Math.min(32, Math.max(8, size * 0.22))) + "px");
       sw.style.setProperty("--sway-dur", sd.toFixed(2) + "s"); sw.style.setProperty("--sway-delay", (-rand(0, sd)).toFixed(2) + "s");
@@ -1088,7 +1220,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         host.appendChild(d);
       }
       popSound(); countPop();
-      setTimeout(function () { b.remove(); setTimeout(function () { spawn(false); }, rand(300, 1500)); }, 460);
+      setTimeout(function () { b.remove(); setTimeout(topUp, rand(300, 1500)); }, 460);
     }
     // Pop by position, so bubbles behind the glass windows pop too; clicks on controls and links still work.
     document.addEventListener("pointerdown", function (e) {
@@ -1101,7 +1233,15 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       });
       if (hit) { e.preventDefault(); pop(hit); }
     }, true);
-    for (var k = 0; k < TARGET; k++) spawn(true);
+    // Apply the device's bubble setting now and whenever it changes. Extra bubbles just float away.
+    function setBubbles() {
+      TARGET = COUNTS[DEVICE.bubbles][narrow ? 1 : 0];
+      layer.style.display = TARGET ? "" : "none";
+      if (!TARGET) { layer.textContent = ""; return; }
+      for (var k = liveCount(); k < TARGET; k++) spawn(true);
+    }
+    window.__mbcBubbles = setBubbles;
+    setBubbles();
   })();
 
   // ---------------------------------------------------------------- wire up
@@ -1200,7 +1340,7 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
       var busy = Date.now() - lastEdit < 15000 || pendingBubbles;
       if (meKey && players[meKey] && !busy) me = clean(players[meKey]);
       if (meKey && !players[meKey] && me) players[meKey] = me;
-      if (!me) { var saved = load("mbc-user"); if (saved && players[saved]) { meKey = saved; me = clean(players[saved]); } }
+      if (!me) { var saved = load("mbc-user"); if (saved && players[saved]) { meKey = saved; me = clean(players[saved]); applyCalcDefaults(); applyStartPage(); } }
       render();
     }).catch(function () { $("sync-state").textContent = "Can't reach shared stats"; });
   }
