@@ -1147,14 +1147,40 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         body.appendChild(row);
       });
     }
-    var del = btn("Delete", "ghost", function () {
-      if (del.dataset.armed) { me.offers = me.offers.filter(function (x) { return x.id !== o.id; }); players[meKey] = me; render(); save(); toast("Offer deleted."); return; }
-      del.dataset.armed = "1"; del.textContent = "Confirm delete"; del.className = "btn danger small";
-      setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.className = "btn ghost small"; } }, 4000);
+    if (idx > 0) acts.appendChild(btn("← Back a step", "ghost", function () { stepBack(o); }));
+    var del = btn("Undo: cancel this offer", "ghost", function () {
+      if (del.dataset.armed) { cancelRun(o); return; }
+      del.dataset.armed = "1"; del.textContent = "Yes, cancel it"; del.className = "btn danger small";
+      setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Undo: cancel this offer"; del.className = "btn ghost small"; } }, 4000);
     });
     acts.appendChild(el("span", { cls: "grow", style: "flex:1" })); acts.appendChild(del);
     body.appendChild(acts);
     return el("div", { cls: "run-card", id: "run-" + o.id }, [head, steps, body]);
+  }
+  // ---- undo: put things back as they were before the offer was started
+  function otherUse(site, runId) {
+    return me.offers.filter(function (x) { return x.site === site && x.id !== runId; }).length +
+      me.journal.filter(function (j) { return j.site === site && j.offerId !== runId; }).length;
+  }
+  function revertSite(site, runId) {
+    var sr = me.sites[site];
+    if (sr && sr.status === "joined" && !sr.deposited && !sr.withdrawn && !sr.balance && otherUse(site, runId) === 0) sr.status = "none";
+  }
+  function cancelRun(o) {
+    me.offers = me.offers.filter(function (x) { return x.id !== o.id; });
+    me.journal = me.journal.filter(function (j) { return j.offerId !== o.id; });   // bets this offer logged
+    revertSite(o.site, o.id);
+    players[meKey] = me; render(); save(); toast("Offer cancelled: everything's back as it was.");
+  }
+  function stepBack(o) {
+    var idx = STAGE_KEYS.indexOf(o.stage), prev = STAGE_KEYS[Math.max(0, idx - 1)], changes = { stage: prev };
+    if (o.stage === "free") changes.freeBets = [];                                 // re-enter the free bets
+    if (o.stage === "waiting") {                                                    // undo the logged qualifying bet
+      var q = me.journal.filter(function (j) { return j.offerId === o.id && j.kind === "qualifying"; }).pop();
+      if (q) me.journal = me.journal.filter(function (j) { return j !== q; });
+    }
+    if (o.stage === "qualify") revertSite(o.site, o.id);                            // undo "Account's open"
+    updateRun(o, changes, "Back to: " + STAGES[STAGE_KEYS.indexOf(prev)][1] + ".");
   }
   function markFreeBetUsed(o, fbId) {
     o.freeBets.forEach(function (f) { if (f.id === fbId) f.used = true; });
