@@ -207,6 +207,17 @@ ol.steps li span { display: block; overflow: hidden; text-overflow: ellipsis; wh
 .t-mythic .gem { animation: twinkle 1.6s ease-in-out infinite; }
 @keyframes mythic-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .6; transform: scale(1.35) rotate(20deg); } }
+.t-legend { color: #5a3a00; text-shadow: 0 1px 0 rgba(255,255,255,.6); border-color: #c78f00; position: relative; overflow: hidden;
+  background: linear-gradient(120deg, #fff4c2 0%, #ffd34d 30%, #fff9e0 46%, #ffc21a 60%, #e0a000 82%, #ffe68a 100%); background-size: 220% 100%;
+  animation: mythic-flow 3s ease-in-out infinite; box-shadow: 0 0 0 1px rgba(255,210,80,.7), 0 0 12px rgba(255,190,0,.9), 0 0 24px rgba(255,220,120,.5); }
+.t-legend::after, .t-celest::after, .t-emerald::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); transform: skewX(-20deg); animation: shine 2.4s ease-in-out infinite; }
+.t-legend .gem, .t-celest .gem { animation: twinkle 1.4s ease-in-out infinite; }
+.t-celest { color: #fff; text-shadow: 0 1px 2px rgba(80,0,60,.6); border-color: #e0478f; position: relative; overflow: hidden;
+  background: linear-gradient(120deg, #ff9ac8, #ffb36b, #fff17a, #8ff0b0, #8fd0ff, #c69bff, #ff9ac8); background-size: 300% 100%;
+  animation: mythic-flow 4s linear infinite; box-shadow: 0 0 0 1px rgba(255,150,200,.6), 0 0 12px rgba(255,110,180,.7), 0 0 22px rgba(170,150,255,.45); }
+.t-emerald { color: #fff; text-shadow: 0 1px 1px rgba(0,50,35,.6); border-color: #0a7a5c; position: relative; overflow: hidden;
+  background: linear-gradient(180deg, #6fe3c0 0%, #16b48a 48%, #0b8f6c 52%, #3cc9a0 100%); box-shadow: 0 0 0 1px rgba(60,200,160,.4), 0 0 8px rgba(20,170,130,.5); }
 .t-dgreen { color: #fff; text-shadow: 0 1px 1px rgba(0,40,0,.55); border-color: #1d6b0c; background: linear-gradient(180deg, #5cb82c 0%, #2f8a14 50%, #237010 51%, #3f9a1e 100%); }
 .t-lgreen { color: #1f5a08; border-color: #74c63d; background: linear-gradient(180deg, #f0ffdf 0%, #c9f29a 50%, #b2ea7a 51%, #d6f7b0 100%); }
 .t-yellow { color: #6a5200; border-color: #e6c22a; background: linear-gradient(180deg, #fffbe0 0%, #ffec85 50%, #ffe05a 51%, #fff1a6 100%); }
@@ -1375,14 +1386,16 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
   window.__mbcCalc = calc; window.__mbcScaled = scaled;  // for one-off checks
   // Rating tiers. Qualifying bets cost a little (100% = break even); free bets keep a share of their value.
   var TIERS = [
-    // Qualifying: losing under 50p per £10 (95%) to unlock a free bet is good value; under 35p is great.
-    // Free bets (stake not returned): keeping 75%+ of the free bet is good, 80%+ great.
-    { cls: "t-mythic", name: "Mythical", c: "#9b4dff", q: 98.7, f: 90, gem: "✦" },
-    { cls: "t-diamond", name: "Diamond", c: "#5cc6f0", q: 98, f: 85, gem: "◆" },
-    { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 96.5, f: 80 },
-    { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 95, f: 75 },
-    { cls: "t-yellow", name: "OK", c: "#f0cc2a", q: 93.5, f: 70 },
-    { cls: "t-orange", name: "Poor", c: "#f39a35", q: 92, f: 65 },
+    // Qualifying bets (q): 100% = break even, so 99% loses 10p per £10. Free bets (f): share of the free bet kept.
+    { cls: "t-legend", name: "Legendary", c: "#e0a800", q: 100, f: 95, gem: "★" },
+    { cls: "t-celest", name: "Celestial", c: "#ff5fa2", q: 99.3, f: 90, gem: "✺" },
+    { cls: "t-mythic", name: "Mythical", c: "#9b4dff", q: 98.7, f: 87, gem: "✦" },
+    { cls: "t-diamond", name: "Diamond", c: "#5cc6f0", q: 98, f: 84, gem: "◆" },
+    { cls: "t-emerald", name: "Emerald", c: "#0f9e7a", q: 97.3, f: 81, gem: "⬢" },
+    { cls: "t-dgreen", name: "Great", c: "#2f8a14", q: 96.5, f: 78 },
+    { cls: "t-lgreen", name: "Good", c: "#8fd84f", q: 95.5, f: 75 },
+    { cls: "t-yellow", name: "OK", c: "#f0cc2a", q: 94.5, f: 72 },
+    { cls: "t-orange", name: "Poor", c: "#f39a35", q: 93, f: 68 },
     { cls: "t-red", name: "Avoid", c: "#d9382a", q: -Infinity, f: -Infinity }
   ];
   function tierFor(rating, freeBet) {
