@@ -1746,7 +1746,14 @@ footer { margin-top: 4px; padding: 10px 14px; border-radius: var(--radius); font
         out.push({ kind: "signup", site: o.site, title: o.title, run: o });
       }
     });
+    // One row per bookmaker: its most recently found offer (older wording of the same deal drops out).
+    var latest = {};
     allOffers().forEach(function (o) {
+      var id = siteKeyFor(o) || offerId(o.bookmaker), cur = latest[id];
+      if (!cur || String(o.last_seen || "") > String(cur.last_seen || "") ||
+          (String(o.last_seen || "") === String(cur.last_seen || "") && Number(o.free_bet || 0) > Number(cur.free_bet || 0))) latest[id] = o;
+    });
+    Object.keys(latest).map(function (k) { return latest[k]; }).forEach(function (o) {
       var site = siteKeyFor(o);
       if (usedBy(o) || startedAt(site) || (site && skip[site])) return;
       var stake = o.stake && /^\d+(\.\d+)?$/.test(o.stake) ? o.stake : "10";
